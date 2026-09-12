@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+repomix-output.xml
+test-api.mjs
 
 # Editor directories and files
 .vscode/*

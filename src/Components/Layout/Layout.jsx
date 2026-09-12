@@ -14,6 +14,7 @@ export default function Layout() {
         <main className="mx-auto py-8 container flex-grow">
           <Outlet />
         </main>
+        
         <div className="w-full">
           <Footer />
         </div>

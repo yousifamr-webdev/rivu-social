@@ -12,9 +12,9 @@ import CreatePost from "../CreatePost/CreatePost";
 
 export default function Home() {
   function getAllPosts() {
-    return axios.get(`https://linked-posts.routemisr.com/posts?limit=50`, {
+    return axios.get(`https://route-posts.routemisr.com/posts?limit=50`, {
       headers: {
-        token: localStorage.getItem("userToken"),
+        Authorization: `Bearer ${localStorage.getItem("userToken")}`,
       },
     });
   }
@@ -22,7 +22,7 @@ export default function Home() {
   let { data, isError, isLoading, error } = useQuery({
     queryKey: ["getAllPosts"],
     queryFn: getAllPosts,
-    select: (data) => data?.data?.posts,
+    select: (data) => data?.data?.data?.posts,
     staleTime: 30000,
     refetchInterval: 60000,
     refetchOnWindowFocus: true,
@@ -123,7 +123,7 @@ export default function Home() {
               </button>
             </div>
 
-            <Comment comment={post.comments[0]} />
+            <Comment comment={post.topComment || post.comments?.[0]} />
           </div>
           <input type="checkbox" id="editPostModal" className="modal-toggle" />
           <div className="modal" role="dialog">

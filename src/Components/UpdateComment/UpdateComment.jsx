@@ -18,11 +18,13 @@ export default function UpdateComment({ id }) {
 
   function handleUpdateComment(value) {
     axios
-      .put(`https://linked-posts.routemisr.com/comments/${id}`, value, {
-        headers: { token: localStorage.getItem("userToken") },
+      .put(`https://route-posts.routemisr.com/comments/${id}`, value, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
       })
       .then((res) => {
-        if (res.data.message === "success") {
+        if (res.data.success) {
           toast.success("Your comment was updated successfully!");
           queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });

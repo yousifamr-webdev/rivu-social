@@ -5,16 +5,17 @@ import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function DeletePost({ postId }) {
-
-  let queryClient = useQueryClient()
+  let queryClient = useQueryClient();
 
   function DeletePost() {
     axios
-      .delete(`https://linked-posts.routemisr.com/posts/${postId}`, {
-        headers: { token: localStorage.getItem("userToken") },
+      .delete(`https://route-posts.routemisr.com/posts/${postId}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
       })
       .then((res) => {
-        if (res.data.message === "success") {
+        if (res.data.success) {
           toast.success("Your post was deleted successfully!");
           queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
@@ -26,5 +27,13 @@ export default function DeletePost({ postId }) {
       });
   }
 
-  return <button onClick={()=>{DeletePost()}}>Delete</button>;
+  return (
+    <button
+      onClick={() => {
+        DeletePost();
+      }}
+    >
+      Delete
+    </button>
+  );
 }

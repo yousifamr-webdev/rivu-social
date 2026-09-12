@@ -12,13 +12,13 @@ export default function ChangePasswordModal() {
       .string()
       .regex(
         /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
-        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-)."
+        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-).",
       ),
     newPassword: z
       .string()
       .regex(
         /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
-        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-)."
+        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-).",
       ),
   });
 
@@ -34,20 +34,23 @@ export default function ChangePasswordModal() {
 
   function handleChangePassword(value) {
     axios
-      .patch(
-        `https://linked-posts.routemisr.com/users/change-password`,
-        value,
-        { headers: { token: localStorage.getItem("userToken") } }
-      )
+      .patch(`https://route-posts.routemisr.com/users/change-password`, value, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
+      })
       .then((res) => {
-        if (res.data.message === "success") {
-          localStorage.setItem("userToken", res.data.token);
+        if (res.data.success) {
+          localStorage.setItem(
+            "userToken",
+            res.data.data?.token || res.data.token,
+          );
           toast.success("Your password was changed successfully!");
           document.getElementById("changePasswordModal").checked = false;
         }
       })
       .catch((err) => {
-        console.log(err)
+        console.log(err);
         toast.error(err.response?.data?.error);
       });
   }

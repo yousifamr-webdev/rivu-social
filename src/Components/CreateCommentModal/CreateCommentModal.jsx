@@ -20,16 +20,16 @@ export default function CreateCommentModal({ postId }) {
   async function addComment(value) {
     try {
       let res = await axios.post(
-        `https://linked-posts.routemisr.com/comments`,
+        `https://route-posts.routemisr.com/comments`,
         value,
         {
           headers: {
-            token: localStorage.getItem("userToken"),
+            Authorization: `Bearer ${localStorage.getItem("userToken")}`,
           },
-        }
+        },
       );
 
-      if (res.data.message === "success") {
+      if (res.data.success) {
         toast.success("Your comment was added successfully!");
         queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });

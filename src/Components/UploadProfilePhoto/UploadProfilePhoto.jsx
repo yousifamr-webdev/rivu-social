@@ -21,11 +21,13 @@ export default function UploadProfilePhoto() {
     newPhoto.append("photo", value.photo[0]);
 
     axios
-      .put(`https://linked-posts.routemisr.com/users/upload-photo`, newPhoto, {
-        headers: { token: localStorage.getItem("userToken") },
+      .put(`https://route-posts.routemisr.com/users/upload-photo`, newPhoto, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
       })
       .then((res) => {
-        if (res.data.message === "success") {
+        if (res.data.success) {
           toast.success("Your profile picture was changed successfully!");
           queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });

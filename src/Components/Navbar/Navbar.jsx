@@ -4,44 +4,41 @@ import { Link, useNavigate } from "react-router-dom";
 import { UserContext } from "../../Context/UserContext";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
-import siteLogo from "../../assets/socialApp_logo.png"
+import siteLogo from "../../assets/socialApp_logo.png";
 
 export default function Navbar() {
   let { userLogin, setuserLogin } = useContext(UserContext);
-let navigate = useNavigate()
+  let navigate = useNavigate();
   function signOut() {
     localStorage.removeItem("userToken");
-     localStorage.removeItem("userId");
-    setuserLogin(null)
-    navigate("/login")
-}
+    localStorage.removeItem("userId");
+    setuserLogin(null);
+    navigate("/login");
+  }
 
-  
- async function getUserData() {
-   return await axios.get(
-     `https://linked-posts.routemisr.com/users/profile-data`,
-     {
-       headers: {
-         token: localStorage.getItem("userToken"),
-       },
-     }
-   );
- }
+  async function getUserData() {
+    return await axios.get(
+      `https://route-posts.routemisr.com/users/profile-data`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
+      },
+    );
+  }
 
- let { data, isError, isLoading, error } = useQuery({
-   queryKey: ["getUserData"],
-   queryFn: getUserData,
-   select: (data) => data?.data?.user,
- });
-  
-  
+  let { data, isError, isLoading, error } = useQuery({
+    queryKey: ["getUserData", userLogin],
+    queryFn: getUserData,
+    select: (data) => data?.data?.data?.user,
+    enabled: !!userLogin,
+  });
 
   return (
     <>
       <div className="navbar bg-neutral text-neutral-content shadow-sm px-16">
         <div className="flex-1">
           <Link to="/" className="text-xl">
-           
             <span>Social App</span>
           </Link>
         </div>
@@ -78,7 +75,7 @@ let navigate = useNavigate()
               </div>
             </>
           ) : (
-          <></>
+            <></>
           )}
         </div>
       </div>

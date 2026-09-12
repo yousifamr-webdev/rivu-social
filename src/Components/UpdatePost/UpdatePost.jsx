@@ -5,9 +5,7 @@ import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function UpdatePost({ postId }) {
-
-
-let queryClient = useQueryClient()
+  let queryClient = useQueryClient();
 
   const form = useForm({
     defaultValues: {
@@ -25,24 +23,24 @@ let queryClient = useQueryClient()
 
     try {
       let res = await axios.put(
-        `https://linked-posts.routemisr.com/posts/${postId}`,
+        `https://route-posts.routemisr.com/posts/${postId}`,
         postData,
         {
           headers: {
-            token: localStorage.getItem("userToken"),
+            Authorization: `Bearer ${localStorage.getItem("userToken")}`,
           },
-        }
+        },
       );
-     
-      if (res.data.message === "success") {
+
+      if (res.data.success) {
         toast.success("Your post was updated successfully!");
-     queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
+        queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
- document.getElementById("editPostModal").checked = false; 
+        document.getElementById("editPostModal").checked = false;
       }
     } catch (err) {
-      toast.error(err.response.data.error);
+      toast.error(err.response?.data?.error || "Update failed");
     }
   }
 

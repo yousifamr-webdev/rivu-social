@@ -9,14 +9,13 @@ import { Link } from "react-router-dom";
 import DeletePost from "../DeletePost/DeletePost";
 import dayjs from "dayjs";
 
-
 export default function UserPosts({ id }) {
   const userId = localStorage.getItem("userId");
 
   function getUserPosts() {
-    return axios.get(`https://linked-posts.routemisr.com/users/${id}/posts?`, {
+    return axios.get(`https://route-posts.routemisr.com/users/${id}/posts?`, {
       headers: {
-        token: localStorage.getItem("userToken"),
+        Authorization: `Bearer ${localStorage.getItem("userToken")}`,
       },
     });
   }
@@ -24,7 +23,7 @@ export default function UserPosts({ id }) {
   let { data, isError, isLoading, error } = useQuery({
     queryKey: ["getUserPosts"],
     queryFn: getUserPosts,
-    select: (data) => data?.data?.posts,
+    select: (data) => data?.data?.data?.posts,
     staleTime: 30000,
     refetchInterval: 60000,
     refetchOnWindowFocus: true,
@@ -60,11 +59,13 @@ export default function UserPosts({ id }) {
     );
   }
 
-
   return (
     <>
       {data?.map((post) => (
-        <div className="flex justify-center sm:mx-auto mx-4 my-6" key={post?.id}>
+        <div
+          className="flex justify-center sm:mx-auto mx-4 my-6"
+          key={post?.id}
+        >
           <div className="card bg-base-200 lg:w-3xl md:w-2xl sm:w-md shadow-sm my-6 relative">
             <Link to={`/postdetails/${post?.id}`}>
               <div className="card-body">
@@ -79,7 +80,6 @@ export default function UserPosts({ id }) {
                     <div>
                       <h2>{post?.user.name}</h2>
                       <span className="text-gray-500 text-[12px]">
-                     
                         {dayjs(post?.createdAt).format("DD/MM/YYYY h:mm A")}
                       </span>
                     </div>
@@ -131,9 +131,7 @@ export default function UserPosts({ id }) {
               </button>
             </div>
 
-            {post?.comments?.map((comment) => (
-              <Comment key={comment._id} comment={comment} />
-            ))}
+            <Comment comment={post?.topComment || post?.comments?.[0]} />
           </div>
           <input type="checkbox" id="editPostModal" className="modal-toggle" />
           <div className="modal" role="dialog">

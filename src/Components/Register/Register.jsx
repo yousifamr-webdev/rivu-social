@@ -5,7 +5,7 @@ import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import coverImage from "../../assets/socialApp_Full.png"
+import coverImage from "../../assets/socialApp_Full.png";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -23,7 +23,7 @@ export default function Register() {
         .string()
         .regex(
           /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
-          "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-)."
+          "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-).",
         ),
       rePassword: z.string(),
       dateOfBirth: z
@@ -37,7 +37,7 @@ export default function Register() {
         }, "Date cannot be set in the future."),
       gender: z.enum(
         ["male", "female"],
-        "Gender must be either Male or Female."
+        "Gender must be either Male or Female.",
       ),
     })
     .refine((object) => object.password === object.rePassword, {
@@ -62,16 +62,18 @@ export default function Register() {
   function handleRegister(values) {
     setisLoading(true);
     axios
-      .post(`https://linked-posts.routemisr.com/users/signup`, values)
+      .post(`https://route-posts.routemisr.com/users/signup`, values)
       .then((res) => {
-        if (res.data.message === "success") {
+        console.log(res);
+
+        if (res.data.success) {
           setisLoading(false);
           navigate("/login");
         }
       })
       .catch((err) => {
         setisLoading(false);
-        setapiError(err.response.data.error);
+        setapiError(err.response?.data?.error || "Registration failed");
       });
   }
 

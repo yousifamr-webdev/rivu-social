@@ -6,29 +6,33 @@ import { useQuery } from "@tanstack/react-query";
 import Comment from "../Comment/Comment";
 import CreateCommentModal from "../CreateCommentModal/CreateCommentModal";
 import UpdatePost from "../UpdatePost/UpdatePost";
-import DeletePost from './../DeletePost/DeletePost';
+import DeletePost from "./../DeletePost/DeletePost";
 import dayjs from "dayjs";
-
 
 export default function PostDetails() {
   let { id } = useParams();
   function getSinglePost() {
-    return axios.get(`https://linked-posts.routemisr.com/posts/${id}`, {
-      headers: { token: localStorage.getItem("userToken") },
+    return axios.get(`https://route-posts.routemisr.com/posts/${id}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+      },
     });
   }
-   const userId = localStorage.getItem("userId");
+  const userId = localStorage.getItem("userId");
 
   let { data, isError, isLoading, error } = useQuery({
     queryKey: ["getSinglePost"],
     queryFn: getSinglePost,
-    select: (data) => data.data.post,
+    select: (data) => data?.data?.data?.post || data?.data?.post,
   });
 
   if (isError) {
     return (
       <>
-        <div role="alert" className="alert alert-error alert-soft flex justify-center items-center mx-auto">
+        <div
+          role="alert"
+          className="alert alert-error alert-soft flex justify-center items-center mx-auto"
+        >
           <span>{error}</span>
         </div>
       </>

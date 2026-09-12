@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { UserContext } from "../../Context/UserContext";
-import { useQuery } from "@tanstack/react-query";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -20,7 +19,7 @@ export default function Login() {
       .string()
       .regex(
         /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
-        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-)."
+        "Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (#?!@$%^&*-).",
       ),
   });
 
@@ -34,38 +33,24 @@ export default function Login() {
 
   let { register, handleSubmit, formState } = form;
 
-  function getUserData() {
-    return axios.get(`https://linked-posts.routemisr.com/users/profile-data`, {
-      headers: {
-        token: localStorage.getItem("userToken"),
-      },
-    });
-  }
-
-  let { data } = useQuery({
-    queryKey: ["getUserData"],
-    queryFn: getUserData,
-    select: (data) => data?.data?.user,
-  });
-
   async function handleLogin(values) {
     setisLoading(true);
     try {
       let res = await axios.post(
-        `https://linked-posts.routemisr.com/users/signin`,
-        values
+        `https://route-posts.routemisr.com/users/signin`,
+        values,
       );
-      if (res.data.message === "success") {
+
+      if (res.data.success) {
         setisLoading(false);
-        localStorage.setItem("userToken", res.data.token);
-        setuserLogin(res.data.token);
-        let userRes = await getUserData();
-        localStorage.setItem("userId", userRes.data.user._id);
+        localStorage.setItem("userToken", res.data.data.token);
+        localStorage.setItem("userId", res.data.data.user._id);
+        setuserLogin(res.data.data.token);
         navigate("/");
       }
     } catch (err) {
       setisLoading(false);
-      setapiError(err.response.data.error);
+      setapiError(err.response?.data?.error || "Login failed");
     }
   }
 
@@ -132,7 +117,12 @@ export default function Login() {
           )}
           <div className="flex gap-2 justify-center items-center mt-3 text-[14px]">
             <p>Don't have an account?</p>
-           <Link to="/register" className="text-primary hover:text-blue-700 underline underline-offset-1 text-[16px] ">Register</Link>
+            <Link
+              to="/register"
+              className="text-primary hover:text-blue-700 underline underline-offset-1 text-[16px] "
+            >
+              Register
+            </Link>
           </div>
         </fieldset>
       </form>

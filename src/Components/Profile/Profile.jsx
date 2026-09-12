@@ -7,27 +7,25 @@ import { data } from "react-router-dom";
 import UserPosts from "../UserPosts/UserPosts";
 import ChangePasswordModal from "../ChangePasswordModal/ChangePasswordModal";
 import UploadProfilePhoto from "../UploadProfilePhoto/UploadProfilePhoto";
-import CreatePost from './../CreatePost/CreatePost';
-
+import CreatePost from "./../CreatePost/CreatePost";
 
 export default function Profile() {
+  async function getUserData() {
+    return await axios.get(
+      `https://route-posts.routemisr.com/users/profile-data`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
+      },
+    );
+  }
 
- async function getUserData() {
-   return await axios.get(`https://linked-posts.routemisr.com/users/profile-data`, {
-     headers: {
-       token: localStorage.getItem("userToken"),
-     },
-   });
- }
-
- let { data, isError, isLoading, error } = useQuery({
-   queryKey: ["getUserData"],
-   queryFn: getUserData,
-   select: (data)=>data?.data?.user,
- });
-
-
- 
+  let { data, isError, isLoading, error } = useQuery({
+    queryKey: ["getUserData"],
+    queryFn: getUserData,
+    select: (data) => data?.data?.data?.user,
+  });
 
   return (
     <>
@@ -59,7 +57,7 @@ export default function Profile() {
           </div>
         </div>
       </div>
-      <CreatePost/>
+      <CreatePost />
       <UserPosts id={data?._id}></UserPosts>
     </>
   );
