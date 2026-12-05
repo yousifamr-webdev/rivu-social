@@ -1,2 +1,173 @@
 @import "tailwindcss";
-@plugin "daisyui";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+:root {
+  /* Brand Palette */
+  --rivu-coral: #F0544F;          /* Primary CTA, active nav, like active, unread badge */
+  --rivu-coral-hover: #D93867;    /* Primary CTA hover (Ripple Rose) */
+  --rivu-coral-soft: #FEECEB;     /* Subtle coral tint for active pills/badges (light) */
+  --rivu-plum: #7B246D;           /* Secondary accent, active bookmark */
+  --rivu-plum-soft: #F6EBF4;      /* Subtle plum tint (light) */
+  --rivu-aubergine: #3B0F3C;      /* Brand ink, light-mode wordmark, display headings */
+  --rivu-indigo: #3D3B8E;         /* Focus rings, inline links, shared-post accent */
+  --rivu-midnight: #121536;       /* App icon background, dark brand panels */
+
+  /* Light Theme Neutrals (Default) */
+  --bg-canvas: #F8F7FA;           /* Page background */
+  --bg-surface: #FFFFFF;          /* Cards, nav rails, modals, inputs */
+  --bg-surface-hover: #F2F0F6;    /* Hover state on list items & ghost buttons */
+  --bg-surface-subtle: #F4F2F7;   /* Nested shared post background, comment bubbles */
+  --border-subtle: #E7E4EE;       /* 1px card, input, and divider borders */
+  --border-strong: #D2CCE0;       /* Hover borders on inputs & secondary buttons */
+  --text-primary: #1E1B24;        /* Body copy, post text, author names */
+  --text-secondary: #4A4356;      /* Secondary body, nav labels */
+  --text-muted: #686076;          /* Timestamps, @handles, counters, placeholders */
+
+  /* Semantic Colors */
+  --color-success: #16A34A;
+  --color-success-soft: #ECFDF5;
+  --color-warning: #D97706;
+  --color-error: #DC2626;
+  --color-error-soft: #FEF2F2;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;              /* Inputs, media frames, nested shared posts */
+  --radius-lg: 16px;              /* Post cards, modals, sidebar cards */
+  --radius-pill: 9999px;          /* Buttons, avatars, filter tabs, badges */
+
+  /* Elevation (Use borders first; shadows only for floating layers) */
+  --shadow-none: none;
+  --shadow-popover: 0 8px 24px rgba(18, 21, 54, 0.10);
+  --shadow-modal: 0 16px 40px rgba(18, 21, 54, 0.16);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #3D3B8E;
+}
+
+[data-theme="dark"], .dark {
+  --rivu-coral: #F2645F;          /* Slightly lifted for AA contrast on dark */
+  --rivu-coral-hover: #F0544F;
+  --rivu-coral-soft: rgba(242, 100, 95, 0.14);
+  --rivu-plum: #B84CA7;           /* Lifted for dark-mode legibility */
+  --rivu-plum-soft: rgba(184, 76, 167, 0.16);
+  --rivu-indigo: #7B78D6;         /* Lifted for dark-mode links & focus rings */
+
+  --bg-canvas: #0E0D16;
+  --bg-surface: #171524;
+  --bg-surface-hover: #211E33;
+  --bg-surface-subtle: #1D1A2C;
+  --border-subtle: #2A263D;
+  --border-strong: #3D3757;
+  --text-primary: #F4F2F8;
+  --text-secondary: #CFC9DC;
+  --text-muted: #A199B3;
+
+  --color-success-soft: rgba(22, 163, 74, 0.16);
+  --color-error-soft: rgba(220, 38, 38, 0.15);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.60);
+  --focus-ring: 0 0 0 2px #171524, 0 0 0 4px #7B78D6;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.rivu-focus:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.rivu-input {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.rivu-input::placeholder {
+  color: var(--text-muted);
+}
+
+.rivu-input:hover {
+  border-color: var(--border-strong);
+}
+
+.rivu-input:focus {
+  outline: none;
+  border-color: var(--rivu-indigo);
+  box-shadow: var(--focus-ring);
+}
+
+.rivu-btn-primary {
+  background-color: var(--rivu-coral);
+  color: #FFFFFF;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+
+.rivu-btn-primary:hover:not(:disabled) {
+  background-color: var(--rivu-coral-hover);
+}
+
+.rivu-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rivu-btn-secondary {
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.rivu-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+}
+
+@keyframes rivu-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.rivu-pop {
+  animation: rivu-pop 240ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

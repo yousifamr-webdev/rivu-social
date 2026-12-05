@@ -1,151 +1,238 @@
-import React, { useContext, useEffect, useState } from "react";
-import "./Home.module.css";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-import Comment from "../Comment/Comment";
-import { Link } from "react-router-dom";
-import CreateCommentModal from "../CreateCommentModal/CreateCommentModal";
-import UpdatePost from "../UpdatePost/UpdatePost";
-import DeletePost from "../DeletePost/DeletePost";
-import dayjs from "dayjs";
-import CreatePost from "../CreatePost/CreatePost";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
+import CreatePost from "../CreatePost/CreatePost";
+import PostCard from "../PostCard/PostCard";
+import EmptyState from "../Brand/EmptyState";
+
+const FEED_TABS = [
+  { key: "all", label: "All" },
+  { key: "following", label: "Following" },
+  { key: "me", label: "My Posts" },
+];
 
 export default function Home() {
-  function getAllPosts() {
-    return axios.get(`https://route-posts.routemisr.com/posts?limit=50`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("userToken")}`,
-      },
-    });
-  }
+  const [feedOnly, setFeedOnly] = useState("all");
+  const [page, setPage] = useState(1);
 
-  let { data, isError, isLoading, error } = useQuery({
-    queryKey: ["getAllPosts"],
-    queryFn: getAllPosts,
-    select: (data) => data?.data?.data?.posts,
+  const { data, isError, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: ["getFeedPosts", feedOnly, page],
+    queryFn: () =>
+      api.get(`/posts/feed?only=${feedOnly}&page=${page}&limit=10`),
+    select: (res) => res?.data,
     staleTime: 30000,
-    refetchInterval: 60000,
     refetchOnWindowFocus: true,
   });
 
-  if (isError) {
-    return (
-      <>
-        <div role="alert" className="alert alert-error alert-soft">
-          <span>{getApiErrorMessage(error, "Failed to load posts.")}</span>
-        </div>
-      </>
-    );
+  const posts = data?.data?.posts || [];
+  const pagination = data?.meta?.pagination;
+
+  function handleTabChange(nextTab) {
+    setFeedOnly(nextTab);
+    setPage(1);
   }
 
-  if (isLoading) {
-    return (
-      <>
-        <div className="flex lg:w-3xl md:w-2xl sm:w-md flex-col gap-4  items-center justify-center align-middle sm:mx-auto mx-4">
-          <div className="flex items-center gap-4 lg:w-3xl md:w-2xl sm:w-md w-full ">
-            <div className="skeleton  size-16 shrink-0 rounded-full"></div>
-            <div className="flex flex-col gap-4">
-              <div className="skeleton h-4 w-28"></div>
-              <div className="skeleton h-4 w-20"></div>
-            </div>
-          </div>
-          <div className="skeleton h-72 w-full"></div>
-        </div>
-      </>
-    );
-  }
-
-  const userId = localStorage.getItem("userId");
+  const emptyCopy =
+    feedOnly === "following"
+      ? {
+          title: "Your stream is quiet.",
+          description:
+            "Follow a few people from Suggested Users to see their latest posts here.",
+          action: (
+            <button
+              type="button"
+              onClick={() => handleTabChange("all")}
+              className="rivu-btn-primary h-[36px] px-4 cursor-pointer"
+            >
+              Browse All Posts
+            </button>
+          ),
+        }
+      : feedOnly === "me"
+        ? {
+            title: "No posts yet.",
+            description: "Share your first thought or photo above to start your stream.",
+          }
+        : {
+            title: "No posts in this stream yet.",
+            description: "Be the first to share something with the community.",
+          };
 
   return (
-    <>
+    <div className="space-y-4">
       <CreatePost />
 
-      {data?.map((post) => (
-        <div className="flex justify-center sm:mx-auto mx-4" key={post.id}>
-          <div className="card bg-base-200 lg:w-3xl md:w-2xl w-md shadow-sm my-6 relative">
-            <Link to={`/postdetails/${post.id}`}>
-              <div className="card-body">
-                <div className="flex items-center">
-                  <div className="avatar">
-                    <div className="ring-neutral ring-offset-base-100 size-12 rounded-full ring-2 ring-offset-2 me-3">
-                      <img src={post.user.photo} />
-                    </div>
-                  </div>
-                  <div className="flex justify-between w-full">
-                    <div>
-                      <h2>{post.user.name}</h2>
-                      <span className="text-gray-500 text-[12px]">
-                        {dayjs(post.createdAt).format("DD/MM/YYYY h:mm A")}
-                      </span>
-                    </div>
-                  </div>
+      {/* Feed Filter Tabs */}
+      <div className="flex items-center justify-between gap-3">
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-full border"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-subtle)",
+          }}
+          role="tablist"
+          aria-label="Feed filter"
+        >
+          {FEED_TABS.map((tab) => {
+            const active = feedOnly === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleTabChange(tab.key)}
+                className="h-[34px] px-4 rounded-full text-[13px] font-semibold transition-colors cursor-pointer"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--rivu-aubergine)",
+                        color: "var(--bg-canvas)",
+                      }
+                    : {
+                        color: "var(--text-muted)",
+                      }
+                }
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          aria-label="Refresh feed"
+          className="w-9 h-9 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-subtle)",
+            color: "var(--text-muted)",
+          }}
+        >
+          <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+
+      {/* Loading Skeletons */}
+      {isLoading && (
+        <div className="space-y-3">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="rounded-2xl border p-5 space-y-3 animate-pulse"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-full"
+                  style={{ backgroundColor: "var(--bg-surface-subtle)" }}
+                />
+                <div className="space-y-1.5">
+                  <div
+                    className="h-3.5 w-32 rounded"
+                    style={{ backgroundColor: "var(--bg-surface-subtle)" }}
+                  />
+                  <div
+                    className="h-3 w-20 rounded"
+                    style={{ backgroundColor: "var(--bg-surface-subtle)" }}
+                  />
                 </div>
-                <p className="w-full">{post.body}</p>
               </div>
-              {post.image && (
-                <figure>
-                  <img src={post.image} alt={post.body || "Post image"} />
-                </figure>
-              )}
-            </Link>
-            {post?.user._id === userId && (
-              <div className="dropdown dropdown-end absolute top-7 end-7">
-                <i
-                  tabIndex={0}
-                  role="button"
-                  className="fa-solid fa-ellipsis fa-xl hover:text-gray-500 focus:text-gray-500"
-                ></i>
-                <ul
-                  tabIndex={0}
-                  className="dropdown-content menu bg-base-100 rounded-box z-1 w-30  p-2 shadow-sm"
-                >
-                  <li>
-                    <label htmlFor={`editPostModal-${post.id}`} role="button">
-                      Edit
-                    </label>
-                  </li>
-                  <li>
-                    <DeletePost postId={post?.id} />
-                  </li>
-                </ul>
-              </div>
-            )}
-            <div className="join">
-              <button className="btn w-1/3 inline-flex items-center justify-center gap-2">
-                <i className="fa-solid fa-thumbs-up text-lg leading-none"></i>
-                <span>Like</span>
-              </button>
-
-              <CreateCommentModal postId={post?.id} />
-
-              <button className="btn w-1/3 inline-flex items-center justify-center gap-2">
-                <i className="fa-solid fa-share text-lg leading-none"></i>
-                <span>Share</span>
-              </button>
-            </div>
-
-            <Comment
-              comment={post.topComment || post.comments?.[0]}
-              postId={post?.id}
-            />
-          </div>
-          <input
-            type="checkbox"
-            id={`editPostModal-${post.id}`}
-            className="modal-toggle"
-          />
-          <div className="modal" role="dialog">
-            <div className="modal-box">
-              <UpdatePost
-                postId={post?.id}
-                modalId={`editPostModal-${post.id}`}
+              <div
+                className="h-24 w-full rounded-xl"
+                style={{ backgroundColor: "var(--bg-surface-subtle)" }}
               />
             </div>
-          </div>
+          ))}
         </div>
-      ))}
-    </>
+      )}
+
+      {/* Error State */}
+      {isError && (
+        <div
+          role="alert"
+          className="rounded-2xl border p-4 flex items-center justify-between gap-3"
+          style={{
+            backgroundColor: "var(--color-error-soft)",
+            borderColor: "var(--color-error)",
+            color: "var(--color-error)",
+          }}
+        >
+          <span className="text-sm font-medium">
+            {getApiErrorMessage(error, "Couldn't load the feed. Check your connection and try again.")}
+          </span>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rivu-btn-secondary h-8 px-3 text-xs shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && !isError && posts.length === 0 && (
+        <EmptyState
+          title={emptyCopy.title}
+          description={emptyCopy.description}
+          action={emptyCopy.action}
+        />
+      )}
+
+      {/* 3A Post Stream (12px vertical gap) */}
+      <div className="space-y-3">
+        {posts.map((post) => (
+          <PostCard key={post.id || post._id} post={post} />
+        ))}
+      </div>
+
+      {/* Pagination */}
+      {pagination && pagination.numberOfPages > 1 && (
+        <div
+          className="rounded-2xl border px-4 py-3 flex items-center justify-between"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-subtle)",
+          }}
+        >
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => {
+              setPage((p) => Math.max(1, p - 1));
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Previous</span>
+          </button>
+          <span className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
+            Page {pagination.currentPage} of {pagination.numberOfPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pagination.numberOfPages}
+            onClick={() => {
+              setPage((p) => p + 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
