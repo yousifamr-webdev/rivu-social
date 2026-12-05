@@ -4,8 +4,13 @@ import axios from "axios";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "../../utils/apiError";
 
-export default function UpdateComment({ id }) {
+export default function UpdateComment({
+  id,
+  postId,
+  modalId = "editCommentModal",
+}) {
   let queryClient = useQueryClient();
 
   const form = useForm({
@@ -14,26 +19,33 @@ export default function UpdateComment({ id }) {
     },
   });
 
-  const { register, handleSubmit } = form;
+  const { register, handleSubmit, reset } = form;
 
   function handleUpdateComment(value) {
     axios
-      .put(`https://route-posts.routemisr.com/comments/${id}`, value, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+      .put(
+        `https://route-posts.routemisr.com/posts/${postId}/comments/${id}`,
+        { content: value.content },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+          },
         },
-      })
+      )
       .then((res) => {
         if (res.data.success) {
           toast.success("Your comment was updated successfully!");
           queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
-          document.getElementById("editCommentModal").checked = false;
+          queryClient.invalidateQueries({ queryKey: ["getPostComments"] });
+          reset();
+          const modalEl = document.getElementById(modalId);
+          if (modalEl) modalEl.checked = false;
         }
       })
       .catch((err) => {
-        toast.error(err.response.data.error);
+        toast.error(getApiErrorMessage(err, "Could not update comment."));
       });
   }
   return (
@@ -41,10 +53,10 @@ export default function UpdateComment({ id }) {
       <form onSubmit={handleSubmit(handleUpdateComment)}>
         <fieldset className="fieldset -mt-2">
           <div className="flex justify-between items-center">
-            <legend className="fieldset-legend text-xl">Add Comment</legend>
+            <legend className="fieldset-legend text-xl">Edit Comment</legend>
             <div>
               <label
-                htmlFor="editCommentModal"
+                htmlFor={modalId}
                 className="hover:text-gray-400 cursor-pointer"
               >
                 <i className="fa-solid fa-xmark fa-xl"></i>

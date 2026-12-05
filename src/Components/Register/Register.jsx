@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import coverImage from "../../assets/socialApp_Full.png";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -61,11 +62,10 @@ export default function Register() {
 
   function handleRegister(values) {
     setisLoading(true);
+    setapiError("");
     axios
       .post(`https://route-posts.routemisr.com/users/signup`, values)
       .then((res) => {
-        console.log(res);
-
         if (res.data.success) {
           setisLoading(false);
           navigate("/login");
@@ -73,7 +73,7 @@ export default function Register() {
       })
       .catch((err) => {
         setisLoading(false);
-        setapiError(err.response?.data?.error || "Registration failed");
+        setapiError(getApiErrorMessage(err, "Registration failed."));
       });
   }
 

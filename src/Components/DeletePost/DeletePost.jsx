@@ -3,6 +3,7 @@ import "./DeletePost.module.css";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function DeletePost({ postId }) {
   let queryClient = useQueryClient();
@@ -23,7 +24,7 @@ export default function DeletePost({ postId }) {
         }
       })
       .catch((err) => {
-        toast.error(err.response.data.error);
+        toast.error(getApiErrorMessage(err, "Could not delete post."));
       });
   }
 

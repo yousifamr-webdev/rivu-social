@@ -3,16 +3,18 @@ import "./Navbar.module.css";
 import { Link, useNavigate } from "react-router-dom";
 import { UserContext } from "../../Context/UserContext";
 import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import siteLogo from "../../assets/socialApp_logo.png";
 
 export default function Navbar() {
   let { userLogin, setuserLogin } = useContext(UserContext);
   let navigate = useNavigate();
+  let queryClient = useQueryClient();
   function signOut() {
     localStorage.removeItem("userToken");
     localStorage.removeItem("userId");
     setuserLogin(null);
+    queryClient.clear();
     navigate("/login");
   }
 
@@ -28,7 +30,7 @@ export default function Navbar() {
   }
 
   let { data, isError, isLoading, error } = useQuery({
-    queryKey: ["getUserData", userLogin],
+    queryKey: ["getUserData"],
     queryFn: getUserData,
     select: (data) => data?.data?.data?.user,
     enabled: !!userLogin,

@@ -1,12 +1,15 @@
-import React, { useActionState } from "react";
+import React, { useContext } from "react";
 import "./ChangePasswordModal.module.css";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import toast from "react-hot-toast";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { UserContext } from "../../Context/UserContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function ChangePasswordModal() {
+  const { setuserLogin } = useContext(UserContext);
   const schema = z.object({
     password: z
       .string()
@@ -30,7 +33,7 @@ export default function ChangePasswordModal() {
     resolver: zodResolver(schema),
   });
 
-  const { register, handleSubmit, formState } = form;
+  const { register, handleSubmit, formState, reset } = form;
 
   function handleChangePassword(value) {
     axios
@@ -41,17 +44,18 @@ export default function ChangePasswordModal() {
       })
       .then((res) => {
         if (res.data.success) {
-          localStorage.setItem(
-            "userToken",
-            res.data.data?.token || res.data.token,
-          );
+          const newToken = res.data.data?.token || res.data.token;
+          if (newToken) {
+            localStorage.setItem("userToken", newToken);
+            setuserLogin(newToken);
+          }
           toast.success("Your password was changed successfully!");
+          reset();
           document.getElementById("changePasswordModal").checked = false;
         }
       })
       .catch((err) => {
-        console.log(err);
-        toast.error(err.response?.data?.error);
+        toast.error(getApiErrorMessage(err, "Failed to change password."));
       });
   }
 

@@ -1,9 +1,10 @@
-import React, { useActionState } from "react";
+import React from "react";
 import "./UploadProfilePhoto.module.css";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function UploadProfilePhoto() {
   let queryClient = useQueryClient();
@@ -14,11 +15,17 @@ export default function UploadProfilePhoto() {
     },
   });
 
-  const { register, handleSubmit } = form;
+  const { register, handleSubmit, reset } = form;
 
   function handleUploadPhoto(value) {
+    const file = value.photo?.[0];
+    if (!file) {
+      toast.error("Please select a photo first.");
+      return;
+    }
+
     let newPhoto = new FormData();
-    newPhoto.append("photo", value.photo[0]);
+    newPhoto.append("photo", file);
 
     axios
       .put(`https://route-posts.routemisr.com/users/upload-photo`, newPhoto, {
@@ -33,11 +40,12 @@ export default function UploadProfilePhoto() {
           queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
           queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
           queryClient.invalidateQueries({ queryKey: ["getUserData"] });
+          reset();
           document.getElementById("uploadPhotoModal").checked = false;
         }
       })
       .catch((err) => {
-        toast.error(err.message);
+        toast.error(getApiErrorMessage(err, "Failed to upload photo."));
       });
   }
 

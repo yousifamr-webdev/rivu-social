@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function CreatePost() {
   let queryClient = useQueryClient();
@@ -45,9 +46,20 @@ export default function CreatePost() {
   // }
 
   async function handleAddPost(value) {
+    const trimmedBody = value.body?.trim();
+    const imageFile = value.image?.[0];
+    if (!trimmedBody && !imageFile) {
+      toast.error("Please enter text or choose an image.");
+      return;
+    }
+
     let postData = new FormData();
-    postData.append("body", value.body);
-    postData.append("image", value.image[0]);
+    if (trimmedBody) {
+      postData.append("body", trimmedBody);
+    }
+    if (imageFile) {
+      postData.append("image", imageFile);
+    }
 
     const savePost = axios.post(
       `https://route-posts.routemisr.com/posts`,
@@ -71,7 +83,7 @@ export default function CreatePost() {
         }
         return <b>Unexpected response</b>;
       },
-      error: (err) => <b>{err.response?.data?.error || "Could not save."}</b>,
+      error: (err) => <b>{getApiErrorMessage(err, "Could not save.")}</b>,
     });
   }
 

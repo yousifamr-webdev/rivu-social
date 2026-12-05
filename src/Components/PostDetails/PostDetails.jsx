@@ -8,6 +8,7 @@ import CreateCommentModal from "../CreateCommentModal/CreateCommentModal";
 import UpdatePost from "../UpdatePost/UpdatePost";
 import DeletePost from "./../DeletePost/DeletePost";
 import dayjs from "dayjs";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function PostDetails() {
   let { id } = useParams();
@@ -18,12 +19,30 @@ export default function PostDetails() {
       },
     });
   }
+  function getPostComments() {
+    return axios.get(
+      `https://route-posts.routemisr.com/posts/${id}/comments?page=1&limit=50`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("userToken")}`,
+        },
+      },
+    );
+  }
   const userId = localStorage.getItem("userId");
 
   let { data, isError, isLoading, error } = useQuery({
-    queryKey: ["getSinglePost"],
+    queryKey: ["getSinglePost", id],
     queryFn: getSinglePost,
     select: (data) => data?.data?.data?.post || data?.data?.post,
+    enabled: !!id,
+  });
+
+  let { data: commentsData } = useQuery({
+    queryKey: ["getPostComments", id],
+    queryFn: getPostComments,
+    select: (res) => res?.data?.data?.comments,
+    enabled: !!id,
   });
 
   if (isError) {
@@ -33,7 +52,7 @@ export default function PostDetails() {
           role="alert"
           className="alert alert-error alert-soft flex justify-center items-center mx-auto"
         >
-          <span>{error}</span>
+          <span>{getApiErrorMessage(error, "Failed to load post.")}</span>
         </div>
       </>
     );
@@ -87,7 +106,10 @@ export default function PostDetails() {
                       className="dropdown-content menu bg-base-100 rounded-box z-1 w-30  p-2 shadow-sm"
                     >
                       <li>
-                        <label htmlFor="editPostModal" role="button">
+                        <label
+                          htmlFor={`editPostModal-${data?.id || id}`}
+                          role="button"
+                        >
                           Edit
                         </label>
                       </li>
@@ -101,9 +123,11 @@ export default function PostDetails() {
             </div>
             <p className="w-full">{data?.body}</p>
           </div>
-          <figure>
-            <img src={data?.image} alt={data?.body} />
-          </figure>
+          {data?.image && (
+            <figure>
+              <img src={data?.image} alt={data?.body || "Post image"} />
+            </figure>
+          )}
 
           <div className="join">
             <button className="btn w-1/3 inline-flex items-center justify-center gap-2">
@@ -111,22 +135,29 @@ export default function PostDetails() {
               <span>Like</span>
             </button>
 
-            <CreateCommentModal postId={data?.id} />
+            <CreateCommentModal postId={data?.id || id} />
 
             <button className="btn w-1/3 inline-flex items-center justify-center gap-2">
               <i className="fa-solid fa-share text-lg leading-none"></i>
               <span>Share</span>
             </button>
           </div>
-          {data?.comments.map((comment) => (
-            <Comment key={comment._id} comment={comment} />
+          {(commentsData || data?.comments || []).map((comment) => (
+            <Comment key={comment._id} comment={comment} postId={id} />
           ))}
         </div>
       </div>
-      <input type="checkbox" id="editPostModal" className="modal-toggle" />
+      <input
+        type="checkbox"
+        id={`editPostModal-${data?.id || id}`}
+        className="modal-toggle"
+      />
       <div className="modal" role="dialog">
         <div className="modal-box">
-          <UpdatePost postId={data?.id} />
+          <UpdatePost
+            postId={data?.id || id}
+            modalId={`editPostModal-${data?.id || id}`}
+          />
         </div>
       </div>
     </>

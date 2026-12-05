@@ -4,9 +4,11 @@ import DeleteComment from "../DeleteComment/DeleteComment";
 import UpdateComment from "../UpdateComment/UpdateComment";
 import dayjs from "dayjs";
 
-export default function Comment({ comment }) {
+export default function Comment({ comment, postId }) {
   if (!comment) return null;
-  let { commentCreator, content, createdAt, _id } = comment;
+  let { commentCreator, content, createdAt, _id, post } = comment;
+  const resolvedPostId = postId || post;
+  const editModalId = `editCommentModal-${_id}`;
   const userId = localStorage.getItem("userId");
 
   return (
@@ -39,12 +41,12 @@ export default function Comment({ comment }) {
                   className="dropdown-content menu bg-base-100 rounded-box z-1 w-30 p-2 shadow-sm"
                 >
                   <li>
-                    <label htmlFor="editCommentModal" role="button">
+                    <label htmlFor={editModalId} role="button">
                       Edit
                     </label>
                   </li>
                   <li>
-                    <DeleteComment id={_id} />
+                    <DeleteComment id={_id} postId={resolvedPostId} />
                   </li>
                 </ul>
               </div>
@@ -63,10 +65,14 @@ export default function Comment({ comment }) {
         </div>
       </div>
 
-      <input type="checkbox" id="editCommentModal" className="modal-toggle" />
+      <input type="checkbox" id={editModalId} className="modal-toggle" />
       <div className="modal" role="dialog">
         <div className="modal-box">
-          <UpdateComment id={_id} />
+          <UpdateComment
+            id={_id}
+            postId={resolvedPostId}
+            modalId={editModalId}
+          />
         </div>
       </div>
     </>

@@ -9,6 +9,7 @@ import UpdatePost from "../UpdatePost/UpdatePost";
 import DeletePost from "../DeletePost/DeletePost";
 import dayjs from "dayjs";
 import CreatePost from "../CreatePost/CreatePost";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function Home() {
   function getAllPosts() {
@@ -32,7 +33,7 @@ export default function Home() {
     return (
       <>
         <div role="alert" className="alert alert-error alert-soft">
-          <span>{error}</span>
+          <span>{getApiErrorMessage(error, "Failed to load posts.")}</span>
         </div>
       </>
     );
@@ -83,9 +84,11 @@ export default function Home() {
                 </div>
                 <p className="w-full">{post.body}</p>
               </div>
-              <figure>
-                <img src={post.image} alt={post.body} />
-              </figure>
+              {post.image && (
+                <figure>
+                  <img src={post.image} alt={post.body || "Post image"} />
+                </figure>
+              )}
             </Link>
             {post?.user._id === userId && (
               <div className="dropdown dropdown-end absolute top-7 end-7">
@@ -99,7 +102,7 @@ export default function Home() {
                   className="dropdown-content menu bg-base-100 rounded-box z-1 w-30  p-2 shadow-sm"
                 >
                   <li>
-                    <label htmlFor="editPostModal" role="button">
+                    <label htmlFor={`editPostModal-${post.id}`} role="button">
                       Edit
                     </label>
                   </li>
@@ -123,12 +126,22 @@ export default function Home() {
               </button>
             </div>
 
-            <Comment comment={post.topComment || post.comments?.[0]} />
+            <Comment
+              comment={post.topComment || post.comments?.[0]}
+              postId={post?.id}
+            />
           </div>
-          <input type="checkbox" id="editPostModal" className="modal-toggle" />
+          <input
+            type="checkbox"
+            id={`editPostModal-${post.id}`}
+            className="modal-toggle"
+          />
           <div className="modal" role="dialog">
             <div className="modal-box">
-              <UpdatePost postId={post?.id} />
+              <UpdatePost
+                postId={post?.id}
+                modalId={`editPostModal-${post.id}`}
+              />
             </div>
           </div>
         </div>

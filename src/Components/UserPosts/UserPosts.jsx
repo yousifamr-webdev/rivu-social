@@ -8,12 +8,13 @@ import UpdatePost from "../UpdatePost/UpdatePost";
 import { Link } from "react-router-dom";
 import DeletePost from "../DeletePost/DeletePost";
 import dayjs from "dayjs";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function UserPosts({ id }) {
   const userId = localStorage.getItem("userId");
 
   function getUserPosts() {
-    return axios.get(`https://route-posts.routemisr.com/users/${id}/posts?`, {
+    return axios.get(`https://route-posts.routemisr.com/users/${id}/posts`, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem("userToken")}`,
       },
@@ -21,9 +22,10 @@ export default function UserPosts({ id }) {
   }
 
   let { data, isError, isLoading, error } = useQuery({
-    queryKey: ["getUserPosts"],
+    queryKey: ["getUserPosts", id],
     queryFn: getUserPosts,
     select: (data) => data?.data?.data?.posts,
+    enabled: !!id,
     staleTime: 30000,
     refetchInterval: 60000,
     refetchOnWindowFocus: true,
@@ -36,7 +38,7 @@ export default function UserPosts({ id }) {
           role="alert"
           className="alert alert-error alert-soft flex justify-center items-center mx-auto"
         >
-          <span>{error}</span>
+          <span>{getApiErrorMessage(error, "Failed to load user posts.")}</span>
         </div>
       </>
     );
@@ -88,9 +90,11 @@ export default function UserPosts({ id }) {
                 <p className="w-full">{post?.body}</p>
               </div>
 
-              <figure>
-                <img src={post?.image} alt={post?.body} />
-              </figure>
+              {post?.image && (
+                <figure>
+                  <img src={post?.image} alt={post?.body || "Post image"} />
+                </figure>
+              )}
             </Link>
             {post?.user._id === userId && (
               <div
@@ -107,7 +111,7 @@ export default function UserPosts({ id }) {
                   className="dropdown-content menu bg-base-100 rounded-box z-1 w-30  p-2 shadow-sm"
                 >
                   <li>
-                    <label htmlFor="editPostModal" role="button">
+                    <label htmlFor={`editPostModal-${post?.id}`} role="button">
                       Edit
                     </label>
                   </li>
@@ -131,12 +135,22 @@ export default function UserPosts({ id }) {
               </button>
             </div>
 
-            <Comment comment={post?.topComment || post?.comments?.[0]} />
+            <Comment
+              comment={post?.topComment || post?.comments?.[0]}
+              postId={post?.id}
+            />
           </div>
-          <input type="checkbox" id="editPostModal" className="modal-toggle" />
+          <input
+            type="checkbox"
+            id={`editPostModal-${post?.id}`}
+            className="modal-toggle"
+          />
           <div className="modal" role="dialog">
             <div className="modal-box">
-              <UpdatePost postId={post?.id} />
+              <UpdatePost
+                postId={post?.id}
+                modalId={`editPostModal-${post?.id}`}
+              />
             </div>
           </div>
         </div>

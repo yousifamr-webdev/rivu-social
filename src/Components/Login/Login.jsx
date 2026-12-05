@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { UserContext } from "../../Context/UserContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function Login() {
 
   async function handleLogin(values) {
     setisLoading(true);
+    setapiError("");
     try {
       let res = await axios.post(
         `https://route-posts.routemisr.com/users/signin`,
@@ -50,7 +52,7 @@ export default function Login() {
       }
     } catch (err) {
       setisLoading(false);
-      setapiError(err.response?.data?.error || "Login failed");
+      setapiError(getApiErrorMessage(err, "Login failed."));
     }
   }
 

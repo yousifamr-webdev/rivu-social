@@ -4,24 +4,25 @@ import { useForm } from "react-hook-form";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function CreateCommentModal({ postId }) {
   let queryClient = useQueryClient();
+  const modalId = `addCommentModal-${postId}`;
 
   const form = useForm({
     defaultValues: {
       content: "",
-      post: postId,
     },
   });
 
-  const { register, handleSubmit } = form;
+  const { register, handleSubmit, reset } = form;
 
   async function addComment(value) {
     try {
       let res = await axios.post(
-        `https://route-posts.routemisr.com/comments`,
-        value,
+        `https://route-posts.routemisr.com/posts/${postId}/comments`,
+        { content: value.content },
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("userToken")}`,
@@ -34,23 +35,26 @@ export default function CreateCommentModal({ postId }) {
         queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
-        document.getElementById("addCommentModal").checked = false;
+        queryClient.invalidateQueries({ queryKey: ["getPostComments"] });
+        reset();
+        const modalEl = document.getElementById(modalId);
+        if (modalEl) modalEl.checked = false;
       }
     } catch (err) {
-      toast.error(err);
+      toast.error(getApiErrorMessage(err, "Could not add comment."));
     }
   }
 
   return (
     <>
       <label
-        htmlFor="addCommentModal"
+        htmlFor={modalId}
         className="btn w-1/3 inline-flex items-center justify-center gap-2"
       >
         <i className="fa-solid fa-comment text-lg leading-none"></i>
         <span>Comment</span>
       </label>
-      <input type="checkbox" id="addCommentModal" className="modal-toggle" />
+      <input type="checkbox" id={modalId} className="modal-toggle" />
       <div className="modal" role="dialog">
         <div className="modal-box">
           <form onSubmit={handleSubmit(addComment)}>
@@ -59,7 +63,7 @@ export default function CreateCommentModal({ postId }) {
                 <legend className="fieldset-legend text-xl">Add Comment</legend>
                 <div>
                   <label
-                    htmlFor="addCommentModal"
+                    htmlFor={modalId}
                     className="hover:text-gray-400 cursor-pointer"
                   >
                     <i className="fa-solid fa-xmark fa-xl"></i>
@@ -73,12 +77,6 @@ export default function CreateCommentModal({ postId }) {
                 rows="3"
                 {...register("content")}
               ></textarea>
-              <input
-                type="text"
-                value={postId}
-                {...register("post")}
-                className="hidden"
-              />
               <div className="flex justify-end mt-2">
                 <button className=" btn btn-neutral rounded">Submit</button>
               </div>

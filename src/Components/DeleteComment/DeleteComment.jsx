@@ -3,13 +3,14 @@ import "./DeleteComment.module.css";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../../utils/apiError";
 
-export default function DeleteComment({ id }) {
+export default function DeleteComment({ id, postId }) {
   let queryClient = useQueryClient();
   async function handleDeleteComment() {
     try {
       let res = await axios.delete(
-        `https://route-posts.routemisr.com/comments/${id}`,
+        `https://route-posts.routemisr.com/posts/${postId}/comments/${id}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("userToken")}`,
@@ -21,9 +22,10 @@ export default function DeleteComment({ id }) {
         queryClient.invalidateQueries({ queryKey: ["getUserPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getAllPosts"] });
         queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
+        queryClient.invalidateQueries({ queryKey: ["getPostComments"] });
       }
     } catch (err) {
-      toast.error(err);
+      toast.error(getApiErrorMessage(err, "Could not delete comment."));
     }
   }
 
