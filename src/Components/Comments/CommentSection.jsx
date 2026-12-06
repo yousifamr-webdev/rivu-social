@@ -101,7 +101,7 @@ export default function CommentSection({
 
   return (
     <div
-      className="pt-3.5 mt-3.5 border-t space-y-3.5"
+      className="rivu-expand-in pt-3.5 mt-3.5 border-t space-y-3.5"
       style={{ borderColor: "var(--border)" }}
     >
       {/* Comment Composer (PDF p.18: Avatar 32 + 40px Pill Input w/ Image Button + 40px Primary Send) */}
@@ -175,7 +175,7 @@ export default function CommentSection({
         </div>
 
         {previewUrl && (
-          <div className="relative inline-block ml-10">
+          <div className="rivu-media-in relative inline-block ml-10">
             <img
               src={previewUrl}
               alt="Comment upload preview"

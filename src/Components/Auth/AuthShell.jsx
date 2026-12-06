@@ -38,9 +38,9 @@ export default function AuthShell({
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="120" cy="120" r="55" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="120" cy="120" r="85" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="120" cy="120" r="115" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
+          <circle cx="120" cy="120" r="55" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-1" />
+          <circle cx="120" cy="120" r="85" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-2" />
+          <circle cx="120" cy="120" r="115" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-3" />
         </svg>
 
         <div className="relative z-10 flex items-center justify-between">
@@ -76,10 +76,10 @@ export default function AuthShell({
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="270" cy="270" r="110" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="270" cy="270" r="165" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="270" cy="270" r="220" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="270" cy="270" r="268" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" />
+          <circle cx="270" cy="270" r="110" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-1" />
+          <circle cx="270" cy="270" r="165" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-2" />
+          <circle cx="270" cy="270" r="220" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-3" />
+          <circle cx="270" cy="270" r="268" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="1" className="rivu-auth-arc rivu-auth-arc-4" />
         </svg>
 
         <div className="relative z-10">
@@ -131,7 +131,7 @@ export default function AuthShell({
           />
         </div>
 
-        <div className={`w-full ${cardWidthClass} mx-auto my-4 min-[900px]:my-8`}>
+        <div className={`rivu-enter w-full ${cardWidthClass} mx-auto my-auto min-[900px]:my-auto`}>
           <div
             className="rounded-[var(--r-lg)] border p-6 min-[900px]:p-10"
             style={{
@@ -159,12 +159,6 @@ export default function AuthShell({
           </div>
         </div>
 
-        <div
-          className="text-center text-[12.5px] font-medium py-2"
-          style={{ color: "var(--muted)" }}
-        >
-          Every connection makes a ripple.
-        </div>
       </section>
     </div>
   );

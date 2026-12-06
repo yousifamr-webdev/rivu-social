@@ -125,7 +125,7 @@ export default function CreatePost() {
 
           {previewUrl && (
             <div
-              className="relative mt-3 rounded-[var(--r-md)] overflow-hidden border"
+              className="rivu-media-in relative mt-3 rounded-[var(--r-md)] overflow-hidden border"
               style={{ borderColor: "var(--border)" }}
             >
               <img
@@ -150,7 +150,7 @@ export default function CreatePost() {
           )}
 
           {submitError && (
-            <div className="mt-3">
+            <div className="rivu-expand-in mt-3">
               <Alert tone="error">{submitError}</Alert>
             </div>
           )}

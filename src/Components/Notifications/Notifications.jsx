@@ -143,7 +143,7 @@ export default function Notifications() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="rivu-enter space-y-3">
       <div
         className="rounded-[var(--r-lg)] border p-5 space-y-3"
         style={{

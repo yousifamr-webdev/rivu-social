@@ -13,7 +13,7 @@ export default function Notfound() {
   const { userLogin } = useContext(UserContext);
 
   const card = (
-    <div className="w-full max-w-[480px] mx-auto">
+    <div className="rivu-enter w-full max-w-[480px] mx-auto">
       <EmptyState
         title="Page not found"
         description="Sorry, we couldn’t find the page you’re looking for."

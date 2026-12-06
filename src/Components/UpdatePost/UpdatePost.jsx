@@ -113,7 +113,7 @@ export default function UpdatePost({ post, isOpen, onClose }) {
 
         {displayedImage && (
           <div
-            className="relative rounded-[var(--r-md)] overflow-hidden border"
+            className="rivu-media-in relative rounded-[var(--r-md)] overflow-hidden border"
             style={{ borderColor: "var(--border)" }}
           >
             <img

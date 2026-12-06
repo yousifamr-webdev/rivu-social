@@ -395,7 +395,7 @@ export default function PostCard({
           onClick={handleToggleLike}
           aria-pressed={liked}
           aria-label={liked ? "Unlike" : "Like"}
-          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-colors duration-[120ms] cursor-pointer hover:bg-[var(--hover)]"
+          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.97] cursor-pointer hover:bg-[var(--hover)]"
           style={{ color: liked ? "var(--accent)" : "var(--muted)" }}
         >
           <Heart
@@ -413,7 +413,7 @@ export default function PostCard({
           onClick={() => setCommentsExpanded((prev) => !prev)}
           aria-expanded={commentsExpanded}
           aria-label="Comment"
-          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-colors duration-[120ms] cursor-pointer hover:bg-[var(--hover)]"
+          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.97] cursor-pointer hover:bg-[var(--hover)]"
           style={{ color: commentsExpanded ? "var(--link)" : "var(--muted)" }}
         >
           <MessageCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
@@ -424,7 +424,7 @@ export default function PostCard({
           type="button"
           onClick={() => setShareOpen(true)}
           aria-label="Share"
-          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-colors duration-[120ms] cursor-pointer hover:bg-[var(--hover)]"
+          className="rivu-hit-target h-9 px-3 min-[360px]:px-[14px] rounded-full inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold leading-none transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.97] cursor-pointer hover:bg-[var(--hover)]"
           style={{ color: "var(--muted)" }}
         >
           <Share2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
@@ -436,7 +436,7 @@ export default function PostCard({
           onClick={handleToggleBookmark}
           aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
           aria-pressed={bookmarked}
-          className="rivu-hit-target ml-auto w-10 h-9 rounded-full inline-flex items-center justify-center transition-colors duration-[120ms] cursor-pointer hover:bg-[var(--hover)]"
+          className="rivu-hit-target ml-auto w-10 h-9 rounded-full inline-flex items-center justify-center transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.97] cursor-pointer hover:bg-[var(--hover)]"
           style={{ color: bookmarked ? "var(--plum)" : "var(--muted)" }}
         >
           <Bookmark

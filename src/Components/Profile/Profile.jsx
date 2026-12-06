@@ -58,7 +58,7 @@ export default function Profile() {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="rivu-enter space-y-3">
       {isError && (
         <Alert
           tone="error"
@@ -186,7 +186,7 @@ export default function Profile() {
 
       {/* Tab Panels */}
       {activeTab === "posts" && (
-        <div className="space-y-3">
+        <div key="posts" className="rivu-enter space-y-3">
           <CreatePost />
           <UserPosts
             id={user?._id}
@@ -197,7 +197,7 @@ export default function Profile() {
       )}
 
       {activeTab === "bookmarks" && (
-        <div className="space-y-3">
+        <div key="bookmarks" className="rivu-enter space-y-3">
           {bookmarksLoading && (
             <>
               <PostCardSkeleton showMedia={false} />
@@ -240,7 +240,11 @@ export default function Profile() {
         </div>
       )}
 
-      {activeTab === "security" && <ChangePasswordModal />}
+      {activeTab === "security" && (
+        <div key="security" className="rivu-enter">
+          <ChangePasswordModal />
+        </div>
+      )}
     </div>
   );
 }

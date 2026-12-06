@@ -73,7 +73,7 @@ export default function Login() {
     <AuthShell
       cardSize="login"
       title="Sign in to Rivu"
-      subtitle="Welcome to Rivu. Sign in with your email or username to pick up where you left off."
+      subtitle="Pick up where you left off."
     >
       <form onSubmit={handleSubmit(handleLogin)} className="space-y-4" noValidate>
         {apiError && <Alert tone="error">{apiError}</Alert>}

@@ -76,7 +76,7 @@ export default function SegmentedTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.key)}
-            className={`h-8 px-3.5 min-[460px]:px-4 rounded-full text-[14px] font-semibold leading-none whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,color] duration-[120ms] ease-out ${
+            className={`h-8 px-3.5 min-[460px]:px-4 rounded-full text-[14px] font-semibold leading-none whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.98] ${
               active
                 ? ""
                 : "hover:bg-[var(--hover)] hover:text-[var(--text)]"

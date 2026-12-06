@@ -175,6 +175,159 @@
   animation: rivu-pulse-opacity 1.6s ease-in-out infinite;
 }
 
+/* Water-ripple pulsation for EmptyState & AuthShell arcs */
+@keyframes rivu-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(0.86);
+  }
+  36% {
+    transform: scale(1.14);
+  }
+  55% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rivu-ripple-emit {
+  0% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  75% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes rivu-ripple-wave {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.25;
+  }
+  35% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.38;
+  }
+}
+
+.rivu-ripple-origin {
+  transform-box: view-box;
+  transform-origin: 36px 36px;
+}
+
+.rivu-ripple-dot {
+  animation: rivu-dot-pulse 3s var(--ease-out) infinite;
+}
+
+.rivu-ripple-emit {
+  animation: rivu-ripple-emit 3s cubic-bezier(0.15, 0.7, 0.3, 1) infinite;
+}
+
+.rivu-ripple-ring-1 {
+  animation: rivu-ripple-wave 3s var(--ease-out) 0.2s infinite;
+}
+
+.rivu-ripple-ring-2 {
+  animation: rivu-ripple-wave 3s var(--ease-out) 0.55s infinite;
+}
+
+.rivu-ripple-ring-3 {
+  animation: rivu-ripple-wave 3s var(--ease-out) 0.9s infinite;
+}
+
+/* Subtle ambient ripple for AuthShell decorative background arcs */
+@keyframes rivu-auth-arc {
+  0%,
+  100% {
+    transform: scale(1);
+    stroke-opacity: 0.08;
+  }
+  50% {
+    transform: scale(1.022);
+    stroke-opacity: 0.16;
+  }
+}
+
+.rivu-auth-arc {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.rivu-auth-arc-1 {
+  animation: rivu-auth-arc 6.4s ease-in-out 0s infinite;
+}
+.rivu-auth-arc-2 {
+  animation: rivu-auth-arc 6.4s ease-in-out 0.9s infinite;
+}
+.rivu-auth-arc-3 {
+  animation: rivu-auth-arc 6.4s ease-in-out 1.8s infinite;
+}
+.rivu-auth-arc-4 {
+  animation: rivu-auth-arc 6.4s ease-in-out 2.7s infinite;
+}
+
+/* Calm page, tab, and inline reveal entrances */
+@keyframes rivu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rivu-enter {
+  animation: rivu-enter 200ms var(--ease-out) both;
+}
+
+@keyframes rivu-expand-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rivu-expand-in {
+  animation: rivu-expand-in 180ms var(--ease-out) both;
+}
+
+@keyframes rivu-media-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.rivu-media-in {
+  animation: rivu-media-in 180ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rivu-skeleton {
     background-image: none;

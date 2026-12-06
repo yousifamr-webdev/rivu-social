@@ -40,7 +40,7 @@ export default function EmptyState({
           height="72"
           viewBox="0 0 72 72"
           fill="none"
-          className="mb-4"
+          className="mb-4 overflow-visible"
           aria-hidden="true"
         >
           <circle
@@ -50,6 +50,7 @@ export default function EmptyState({
             stroke="var(--muted)"
             strokeOpacity="0.35"
             strokeWidth="1"
+            className="rivu-ripple-origin rivu-ripple-ring-3"
           />
           <circle
             cx="36"
@@ -58,6 +59,7 @@ export default function EmptyState({
             stroke="var(--muted)"
             strokeOpacity="0.5"
             strokeWidth="1"
+            className="rivu-ripple-origin rivu-ripple-ring-2"
           />
           <circle
             cx="36"
@@ -66,8 +68,23 @@ export default function EmptyState({
             stroke="var(--muted)"
             strokeOpacity="0.7"
             strokeWidth="1"
+            className="rivu-ripple-origin rivu-ripple-ring-1"
           />
-          <circle cx="36" cy="36" r="5" fill="var(--accent)" />
+          <circle
+            cx="36"
+            cy="36"
+            r="5"
+            stroke="var(--accent)"
+            strokeWidth="1.25"
+            className="rivu-ripple-origin rivu-ripple-emit"
+          />
+          <circle
+            cx="36"
+            cy="36"
+            r="5"
+            fill="var(--accent)"
+            className="rivu-ripple-origin rivu-ripple-dot"
+          />
         </svg>
       )}
 

@@ -287,7 +287,7 @@ export default function Comment({
                     setEditFile(null);
                   }
                 }}
-                className="mt-2 space-y-2.5"
+                className="rivu-expand-in mt-2 space-y-2.5"
               >
                 <input
                   type="text"
@@ -483,7 +483,7 @@ export default function Comment({
 
           {/* 1-Level Reply Composer (opens below target comment) */}
           {!isReply && replyComposerOpen && (
-            <form onSubmit={handleSendReply} className="mt-2.5 space-y-2">
+            <form onSubmit={handleSendReply} className="rivu-expand-in mt-2.5 space-y-2">
               <div className="flex items-center gap-2">
                 <div
                   className="rivu-field-focus-within flex-1 min-w-0 h-10 rounded-full border flex items-center pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[100ms]"
@@ -540,7 +540,7 @@ export default function Comment({
               </div>
 
               {replyPreview && (
-                <div className="relative inline-block">
+                <div className="rivu-media-in relative inline-block">
                   <img
                     src={replyPreview}
                     alt="Reply upload preview"
@@ -569,7 +569,7 @@ export default function Comment({
       {/* Indented 1-Level Reply Thread with 2px Vertical Guide Line (PDF p.18: ml-14px pl-16px) */}
       {!isReply && showReplies && (
         <div
-          className="ml-[14px] pl-4 border-l-2 space-y-2.5 pt-1"
+          className="rivu-expand-in ml-[14px] pl-4 border-l-2 space-y-2.5 pt-1"
           style={{ borderColor: "var(--border-strong)" }}
         >
           {repliesLoading && (

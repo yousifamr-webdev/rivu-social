@@ -82,7 +82,7 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
-      className={`rivu-hit-target inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-none tracking-normal select-none cursor-pointer transition-[background-color,color,border-color,opacity] duration-[120ms] ease-out disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none ${sizeClass} ${variantClass} ${className}`}
+      className={`rivu-hit-target inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-none tracking-normal select-none cursor-pointer transition-[background-color,color,border-color,opacity,transform] duration-[120ms] ease-out active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none disabled:active:scale-100 ${sizeClass} ${variantClass} ${className}`}
       {...props}
     >
       {loading ? <ButtonSpinner size={16} /> : icon}

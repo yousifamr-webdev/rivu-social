@@ -249,7 +249,7 @@ export default function Navbar() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `h-11 px-[14px] rounded-[var(--r-md)] flex items-center justify-between gap-3 text-[15px] font-semibold leading-[1.35] tracking-[-0.005em] transition-colors duration-[120ms] ease-out ${
+                    `h-11 px-[14px] rounded-[var(--r-md)] flex items-center justify-between gap-3 text-[15px] font-semibold leading-[1.35] tracking-[-0.005em] transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.98] ${
                       isActive ? "" : "hover:bg-[var(--hover)] hover:text-[var(--text)]"
                     }`
                   }
@@ -287,7 +287,7 @@ export default function Navbar() {
                   title={item.label}
                   aria-label={item.badge > 0 ? `${item.label}, ${item.badge} unread` : item.label}
                   className={({ isActive }) =>
-                    `group relative w-11 h-11 rounded-[var(--r-md)] flex items-center justify-center transition-colors duration-[120ms] ease-out ${
+                    `group relative w-11 h-11 rounded-[var(--r-md)] flex items-center justify-center transition-[background-color,color,transform] duration-[120ms] ease-out active:scale-[0.96] ${
                       isActive ? "" : "hover:bg-[var(--hover)] hover:text-[var(--text)]"
                     }`
                   }
@@ -450,7 +450,7 @@ export default function Navbar() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className="h-16 flex flex-col items-center justify-center gap-1 relative transition-colors duration-[120ms]"
+              className="h-16 flex flex-col items-center justify-center gap-1 relative transition-[color,transform] duration-[120ms] ease-out active:scale-[0.96]"
               style={({ isActive }) => ({
                 color: isActive ? "var(--accent-text)" : "var(--muted)",
               })}

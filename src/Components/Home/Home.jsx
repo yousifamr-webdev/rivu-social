@@ -74,7 +74,7 @@ export default function Home() {
           };
 
   return (
-    <div className="space-y-3">
+    <div className="rivu-enter space-y-3">
       <h1 ref={feedHeadingRef} tabIndex={-1} className="sr-only-text focus:outline-none">
         Rivu Feed
       </h1>
@@ -145,7 +145,7 @@ export default function Home() {
       )}
 
       {/* Post Stream (12px vertical gap) */}
-      <div className="space-y-3">
+      <div key={feedOnly} className="rivu-enter space-y-3">
         {posts.map((post) => (
           <PostCard key={post.id || post._id} post={post} />
         ))}
