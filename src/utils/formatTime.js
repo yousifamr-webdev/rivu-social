@@ -19,3 +19,15 @@ export function formatRelativeTime(isoString) {
   if (diffDays < 7) return `${diffDays}d ago`;
   return date.format("MMM D, YYYY");
 }
+
+/**
+ * Compact numeric formatting above 9,999 (e.g. 12.4K) per PDF p.34.
+ */
+export function formatCompactCount(count) {
+  const num = Number(count) || 0;
+  if (num < 10000) return num.toLocaleString();
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(num);
+}

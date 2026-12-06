@@ -2,14 +2,17 @@ import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { ImagePlus, Trash2, X } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import Modal from "../Common/Modal";
+import Button from "../UI/Button";
+import { Textarea } from "../UI/Input";
 
 /**
- * Modal editor for updating a post's body, replacing its image,
- * or explicitly removing the existing image (removeImage: "true").
+ * Edit Post modal (PDF p.21):
+ * width 460 (edit), textarea, optional image preview with Remove image pill,
+ * footer: Replace photo (left) · Cancel (secondary sm) + Save Changes (primary sm) right.
  */
 export default function UpdatePost({ post, isOpen, onClose }) {
   const queryClient = useQueryClient();
@@ -98,19 +101,20 @@ export default function UpdatePost({ post, isOpen, onClose }) {
   const displayedImage = previewUrl || (!removeExistingImage ? post?.image : "");
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Post">
+    <Modal isOpen={isOpen} onClose={onClose} title="Edit Post" size="edit">
       <form onSubmit={handleSubmit(handleUpdatePost)} className="space-y-4">
-        <textarea
+        <Textarea
           rows={4}
           placeholder="Share a thought, moment, or photo…"
-          className="rivu-input w-full p-3.5 text-[15px] leading-[1.55] resize-y"
+          aria-label="Edit post text"
+          className="resize-y"
           {...register("body")}
         />
 
         {displayedImage && (
           <div
-            className="relative rounded-xl overflow-hidden border"
-            style={{ borderColor: "var(--border-subtle)" }}
+            className="relative rounded-[var(--r-md)] overflow-hidden border"
+            style={{ borderColor: "var(--border)" }}
           >
             <img
               src={displayedImage}
@@ -121,55 +125,59 @@ export default function UpdatePost({ post, isOpen, onClose }) {
               type="button"
               onClick={handleClearImage}
               aria-label="Remove image"
-              className="absolute top-2.5 right-2.5 px-3 h-8 rounded-full bg-black/75 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-black/90 cursor-pointer"
+              className="rivu-hit-target absolute top-2.5 right-2.5 px-3 h-8 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: "rgba(18, 21, 54, 0.72)",
+                color: "var(--on-accent)",
+              }}
             >
-              {newFile ? <X className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
+              {newFile ? (
+                <X className="w-3.5 h-3.5" strokeWidth={2} />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.85} />
+              )}
               <span>{newFile ? "Discard" : "Remove image"}</span>
             </button>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
               onChange={handleFileChange}
-              className="hidden"
+              className="sr-only"
               id={`edit-post-file-${postId}`}
             />
             <label
               htmlFor={`edit-post-file-${postId}`}
-              className="rivu-btn-secondary h-[36px] px-4 inline-flex items-center gap-2 cursor-pointer"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="h-[34px] px-4 rounded-full border inline-flex items-center gap-2 text-[14px] font-semibold cursor-pointer transition-colors hover:bg-[var(--hover)]"
+              style={{
+                borderColor: "var(--border-strong)",
+                color: "var(--text)",
+              }}
             >
-              <ImagePlus className="w-4 h-4" />
+              <ImagePlus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{displayedImage ? "Replace photo" : "Add photo"}</span>
             </label>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rivu-btn-secondary h-10 px-4 cursor-pointer"
-            >
+            <Button variant="secondary" size="sm" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rivu-btn-primary h-10 px-5 inline-flex items-center gap-2 cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <span>Save Changes</span>
-              )}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" size="sm" loading={isSubmitting}>
+              {isSubmitting ? "Saving…" : "Save Changes"}
+            </Button>
           </div>
         </div>
       </form>

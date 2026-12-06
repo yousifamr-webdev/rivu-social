@@ -5,9 +5,11 @@ import SuggestedUsers from "../Discovery/SuggestedUsers";
 import { UserContext } from "../../Context/UserContext";
 
 /**
- * 1B + 5A Application Shell:
- * - Auth routes (/login, /register) render full-screen 2A Split-Screen AuthShell.
- * - Authenticated routes render Top Navbar + Centered 620px Stream + Persistent 300px Right Discovery Rail.
+ * Rivu Application Shell (PDF p.10 & p.33):
+ * - Auth routes (/login, /register) or unauthenticated state render standalone.
+ * - >= 1200px: 3 columns (Left rail 240 · Feed 620 · Right rail 300, gap 32, outer padding 32).
+ * - 900-1199px: Icon rail 72 · fluid feed max 640 centered · right rail hidden.
+ * - < 900px: Mobile top 56 + bottom 64 + safe-area inset · 12px gutters (max 640 centered on 600-899).
  */
 export default function Layout() {
   const { userLogin } = useContext(UserContext);
@@ -21,20 +23,20 @@ export default function Layout() {
 
   return (
     <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}
+      className="min-h-screen"
+      style={{ backgroundColor: "var(--bg)", color: "var(--text)" }}
     >
-      <Navbar />
+      <div className="min-[900px]:max-w-[1288px] min-[900px]:mx-auto min-[900px]:px-8 min-[900px]:flex min-[900px]:items-start min-[900px]:gap-[var(--gap-col)]">
+        <Navbar />
 
-      <div className="max-w-[1220px] w-full mx-auto px-3 sm:px-6 py-6 pb-24 md:pb-10 flex-1">
-        <div className="flex justify-center gap-6 items-start">
-          {/* Primary Feed / View Column (max-width 620px) */}
-          <main className="w-full max-w-[620px] min-w-0">
+        <div className="flex-1 min-w-0 px-3 pt-3 pb-[calc(80px+env(safe-area-inset-bottom))] min-[900px]:px-0 min-[900px]:py-6 min-[900px]:flex min-[900px]:justify-center min-[900px]:gap-[var(--gap-col)] min-[900px]:items-start">
+          {/* Feed / View Column: 620px on >= 1200, max 640px centered on 600-1199, full-bleed on < 600 */}
+          <main className="w-full min-[600px]:max-w-[640px] min-[600px]:mx-auto min-[1200px]:max-w-[var(--feed-w)] min-[1200px]:mx-0 min-w-0">
             <Outlet />
           </main>
 
-          {/* 5A Persistent Right Discovery Rail (300px) */}
-          <aside className="hidden lg:block w-[300px] shrink-0 sticky top-[80px]">
+          {/* Persistent 300px Right Rail (>= 1200px only, sticky top 0) */}
+          <aside className="hidden min-[1200px]:block w-[var(--right-w)] shrink-0 sticky top-6">
             <SuggestedUsers />
           </aside>
         </div>

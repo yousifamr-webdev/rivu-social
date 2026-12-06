@@ -1,17 +1,25 @@
 import React, { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ImagePlus, Loader2, Send, X } from "lucide-react";
+import { ImagePlus, Send, X } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import Avatar from "../Common/Avatar";
 import Comment from "../Comment/Comment";
+import Button from "../UI/Button";
+import Alert from "../UI/Alert";
+import { SkeletonBlock } from "../UI/Skeleton";
 
 /**
- * Expandable / paginated comments section for a post.
+ * Expandable / paginated comments section for a post (PDF p.18 & p.27).
  * Supports text and image comments via POST /posts/:postId/comments.
  */
-export default function CommentSection({ postId, postOwnerId, limit = 10 }) {
+export default function CommentSection({
+  postId,
+  postOwnerId,
+  limit = 10,
+  stickyComposer = false,
+}) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
   const [content, setContent] = useState("");
@@ -94,47 +102,76 @@ export default function CommentSection({ postId, postOwnerId, limit = 10 }) {
   return (
     <div
       className="pt-3.5 mt-3.5 border-t space-y-3.5"
-      style={{ borderColor: "var(--border-subtle)" }}
+      style={{ borderColor: "var(--border)" }}
     >
-      {/* Comment Composer */}
-      <form onSubmit={handleAddComment} className="space-y-2">
+      {/* Comment Composer (PDF p.18: Avatar 32 + 40px Pill Input w/ Image Button + 40px Primary Send) */}
+      <form
+        onSubmit={handleAddComment}
+        className={`space-y-2 ${
+          stickyComposer
+            ? "max-[899px]:sticky max-[899px]:bottom-[calc(64px+env(safe-area-inset-bottom))] max-[899px]:bg-[var(--surface)] max-[899px]:py-2 max-[899px]:z-10"
+            : ""
+        }`}
+      >
         <div className="flex items-center gap-2.5">
-          <Avatar src={currentUser?.photo} name={currentUser?.name || "You"} size={32} />
-          <input
-            type="text"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Write a comment…"
-            className="rivu-input flex-1 h-10 px-3.5 text-sm"
+          <Avatar
+            src={currentUser?.photo}
+            name={currentUser?.name || "You"}
+            userId={currentUser?._id}
+            size={32}
           />
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="hidden"
-            id={`comment-img-${postId}`}
-          />
-          <label
-            htmlFor={`comment-img-${postId}`}
-            aria-label="Attach photo to comment"
-            className="w-10 h-10 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-            style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+
+          <div
+            className="rivu-field-focus-within flex-1 min-w-0 h-10 rounded-full border flex items-center pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[100ms]"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border-strong)",
+            }}
           >
-            <ImagePlus className="w-4 h-4" />
-          </label>
-          <button
+            <input
+              type="text"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write a comment…"
+              aria-label="Write a comment"
+              className="flex-1 min-w-0 bg-transparent border-0 focus:outline-none text-[14.5px] leading-none placeholder:text-[var(--faint)]"
+              style={{ color: "var(--text)" }}
+            />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="sr-only"
+              id={`comment-img-${postId}`}
+            />
+            <label
+              htmlFor={`comment-img-${postId}`}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              aria-label="Attach photo to comment"
+              className="rivu-hit-target w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)] shrink-0"
+              style={{ color: "var(--muted)" }}
+            >
+              <ImagePlus className="w-4 h-4" strokeWidth={1.75} />
+            </label>
+          </div>
+
+          <Button
             type="submit"
-            disabled={submitting || (!content.trim() && !selectedFile)}
+            variant="primary"
+            size="md"
+            iconOnly
+            loading={submitting}
+            disabled={!content.trim() && !selectedFile}
             aria-label="Post comment"
-            className="rivu-btn-primary w-10 h-10 inline-flex items-center justify-center cursor-pointer"
-          >
-            {submitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-          </button>
+            icon={<Send className="w-4 h-4" strokeWidth={1.75} />}
+          />
         </div>
 
         {previewUrl && (
@@ -142,16 +179,20 @@ export default function CommentSection({ postId, postOwnerId, limit = 10 }) {
             <img
               src={previewUrl}
               alt="Comment upload preview"
-              className="h-24 rounded-xl border object-cover"
-              style={{ borderColor: "var(--border-subtle)" }}
+              className="h-24 rounded-[var(--r-md)] border object-cover"
+              style={{ borderColor: "var(--border)" }}
             />
             <button
               type="button"
               onClick={clearImage}
               aria-label="Remove comment image"
-              className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-black/75 text-white inline-flex items-center justify-center cursor-pointer"
+              className="rivu-hit-target absolute -top-2 -right-2 w-6 h-6 rounded-full inline-flex items-center justify-center cursor-pointer"
+              style={{
+                backgroundColor: "rgba(18, 21, 54, 0.72)",
+                color: "var(--on-accent)",
+              }}
             >
-              <X className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
           </div>
         )}
@@ -159,20 +200,27 @@ export default function CommentSection({ postId, postOwnerId, limit = 10 }) {
 
       {/* Comments List */}
       {isLoading && (
-        <div className="flex items-center gap-2 text-xs py-2" style={{ color: "var(--text-muted)" }}>
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Loading comments…</span>
+        <div className="space-y-3 py-1">
+          {[1, 2].map((n) => (
+            <div key={n} className="flex items-start gap-2.5">
+              <SkeletonBlock className="w-8 h-8 rounded-full shrink-0" />
+              <SkeletonBlock className="h-14 flex-1 rounded-[var(--r-md)]" />
+            </div>
+          ))}
         </div>
       )}
 
       {isError && (
-        <p className="text-xs" style={{ color: "var(--color-error)" }}>
+        <Alert tone="error">
           {getApiErrorMessage(error, "Couldn't load comments.")}
-        </p>
+        </Alert>
       )}
 
       {!isLoading && !isError && comments.length === 0 && (
-        <p className="text-xs py-1" style={{ color: "var(--text-muted)" }}>
+        <p
+          className="text-[13px] py-2 text-center"
+          style={{ color: "var(--muted)" }}
+        >
           No comments yet. Start the conversation.
         </p>
       )}
@@ -190,25 +238,28 @@ export default function CommentSection({ postId, postOwnerId, limit = 10 }) {
 
       {pagination && pagination.numberOfPages > 1 && (
         <div className="flex items-center justify-between pt-2">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rivu-btn-secondary h-8 px-3 text-xs disabled:opacity-40 cursor-pointer"
           >
             Newer
-          </button>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          </Button>
+          <span
+            className="text-[13px] font-medium tabular-nums"
+            style={{ color: "var(--muted)" }}
+          >
             Page {page} of {pagination.numberOfPages}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page >= pagination.numberOfPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rivu-btn-secondary h-8 px-3 text-xs disabled:opacity-40 cursor-pointer"
           >
             Older
-          </button>
+          </Button>
         </div>
       )}
     </div>

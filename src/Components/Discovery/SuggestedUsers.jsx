@@ -2,20 +2,33 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ChevronLeft, ChevronRight, Moon, Sun, UserPlus, UserCheck } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Moon,
+  Sun,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { formatCompactCount } from "../../utils/formatTime";
 import { useTheme } from "../../Context/ThemeContext";
 import Avatar from "../Common/Avatar";
+import Button from "../UI/Button";
+import SegmentedTabs from "../UI/SegmentedTabs";
+import Alert from "../UI/Alert";
+import { SuggestedUsersSkeleton } from "../UI/Skeleton";
 
 /**
- * 5A Persistent Right Discovery Rail (300px) with Suggested Users,
- * Follow/Following toggles (PUT /users/:userId/follow), pagination,
- * and 6A Sidebar Theme Toggle footer.
+ * Persistent Right Discovery Rail & /discover card (PDF p.20):
+ * - Suggested People: padding 16 16 8, title Jakarta 700 18, 34px ghost pager
+ * - Row: Avatar 40, name 15/600 + handle 13 --muted, Follow (secondary sm) / Following (ghost sm)
+ * - Appearance: padding 12 16, segmented Light | Dark (28px items)
  */
 export default function SuggestedUsers({ compact = false }) {
   const queryClient = useQueryClient();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [page, setPage] = useState(1);
   const [followingMap, setFollowingMap] = useState({});
   const [pendingIds, setPendingIds] = useState({});
@@ -54,77 +67,55 @@ export default function SuggestedUsers({ compact = false }) {
   return (
     <div className="space-y-3">
       <section
-        className="rounded-2xl border p-4"
+        className="rounded-[var(--r-lg)] border pt-4 px-4 pb-3"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
         }}
         aria-label="Suggested people to follow"
       >
         <div className="flex items-center justify-between gap-2 mb-3.5">
           <h2
-            className="font-display font-bold text-base tracking-[-0.01em]"
-            style={{ color: "var(--text-primary)" }}
+            className="font-display font-bold text-[18px] leading-[1.3] tracking-[-0.015em]"
+            style={{ color: "var(--ink)" }}
           >
             Suggested People
           </h2>
+
           {pagination && pagination.numberOfPages > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
+            <div className="flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-label="Previous suggestions"
-                className="w-7 h-7 rounded-full border inline-flex items-center justify-center disabled:opacity-40 cursor-pointer hover:bg-[var(--bg-surface-hover)]"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
+                icon={<ChevronLeft className="w-4 h-4" strokeWidth={1.75} />}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 disabled={page >= pagination.numberOfPages}
                 onClick={() => setPage((p) => p + 1)}
                 aria-label="Next suggestions"
-                className="w-7 h-7 rounded-full border inline-flex items-center justify-center disabled:opacity-40 cursor-pointer hover:bg-[var(--bg-surface-hover)]"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+                icon={<ChevronRight className="w-4 h-4" strokeWidth={1.75} />}
+              />
             </div>
           )}
         </div>
 
-        {isLoading && (
-          <div className="space-y-3">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="flex items-center gap-2.5 animate-pulse">
-                <div
-                  className="w-9 h-9 rounded-full shrink-0"
-                  style={{ backgroundColor: "var(--bg-surface-subtle)" }}
-                />
-                <div className="flex-1 space-y-1.5">
-                  <div
-                    className="h-3 w-24 rounded"
-                    style={{ backgroundColor: "var(--bg-surface-subtle)" }}
-                  />
-                  <div
-                    className="h-2.5 w-16 rounded"
-                    style={{ backgroundColor: "var(--bg-surface-subtle)" }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {isLoading && <SuggestedUsersSkeleton />}
 
         {isError && (
-          <p className="text-xs" style={{ color: "var(--color-error)" }}>
+          <Alert tone="error">
             {getApiErrorMessage(error, "Couldn't load suggestions.")}
-          </p>
+          </Alert>
         )}
 
         {!isLoading && !isError && suggestions.length === 0 && (
-          <p className="text-xs py-2" style={{ color: "var(--text-muted)" }}>
+          <p className="text-[13px] py-2" style={{ color: "var(--muted)" }}>
             No suggestions right now.
           </p>
         )}
@@ -134,86 +125,96 @@ export default function SuggestedUsers({ compact = false }) {
             const isFollowing = Boolean(followingMap[person._id]);
             const isPending = Boolean(pendingIds[person._id]);
             return (
-              <div key={person._id} className="flex items-center justify-between gap-2.5">
+              <div
+                key={person._id}
+                className="flex items-center justify-between gap-2.5"
+              >
                 <Link
                   to={`/user/${person._id}`}
                   className="flex items-center gap-2.5 min-w-0 flex-1 group"
                 >
-                  <Avatar src={person.photo} name={person.name} size={36} />
+                  <Avatar
+                    src={person.photo}
+                    name={person.name}
+                    userId={person._id}
+                    size={40}
+                  />
                   <div className="min-w-0">
                     <div
-                      className="text-sm font-semibold truncate group-hover:underline"
-                      style={{ color: "var(--text-primary)" }}
+                      className="text-[15px] font-semibold leading-[1.35] tracking-[-0.005em] truncate group-hover:underline"
+                      style={{ color: "var(--text)" }}
+                      title={person.name}
                     >
                       {person.name}
                     </div>
-                    <div className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
-                      {person.username ? `@${person.username}` : `${person.followersCount ?? 0} followers`}
+                    <div
+                      className="text-[13px] font-medium leading-[1.35] truncate"
+                      style={{ color: "var(--muted)" }}
+                      title={person.username ? `@${person.username}` : undefined}
+                    >
+                      {person.username
+                        ? `@${person.username}`
+                        : `${formatCompactCount(person.followersCount ?? 0)} followers`}
                     </div>
                   </div>
                 </Link>
 
-                <button
-                  type="button"
-                  disabled={isPending}
+                <Button
+                  variant={isFollowing ? "ghost" : "secondary"}
+                  size="sm"
+                  loading={isPending}
                   onClick={() => handleFollowToggle(person._id)}
-                  className={`${
-                    isFollowing ? "rivu-btn-secondary" : "rivu-btn-primary"
-                  } h-[34px] px-3.5 text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer`}
+                  className="shrink-0 min-w-[96px]"
+                  icon={
+                    isFollowing ? (
+                      <UserCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    ) : (
+                      <UserPlus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    )
+                  }
                 >
-                  {isFollowing ? (
-                    <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Following</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Follow</span>
-                    </>
-                  )}
-                </button>
+                  <span>{isFollowing ? "Following" : "Follow"}</span>
+                </Button>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 6A Sidebar Footer: Light / Dark Theme Toggle */}
+      {/* Appearance Card (PDF p.20) */}
       {!compact && (
         <div
-          className="rounded-2xl border p-3.5 flex items-center justify-between gap-3"
+          className="rounded-[var(--r-lg)] border py-3 px-4 flex items-center justify-between gap-3"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border)",
           }}
         >
-          <div>
-            <div className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+          <div className="min-w-0">
+            <div
+              className="text-[14px] font-semibold leading-[1.35]"
+              style={{ color: "var(--text)" }}
+            >
               Appearance
             </div>
-            <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              {theme === "dark" ? "Dark theme active" : "Light theme active"}
+            <div
+              className="text-[12.5px] font-medium leading-[1.4]"
+              style={{ color: "var(--muted)" }}
+            >
+              {theme === "dark" ? "Dark mode" : "Light mode"}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="rivu-btn-secondary h-[34px] px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            {theme === "dark" ? (
-              <>
-                <Sun className="w-3.5 h-3.5" />
-                <span>Light</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5" />
-                <span>Dark</span>
-              </>
-            )}
-          </button>
+
+          <SegmentedTabs
+            variant="compact"
+            ariaLabel="Theme appearance"
+            value={theme}
+            onChange={(nextTheme) => setTheme(nextTheme)}
+            tabs={[
+              { key: "light", label: "Light", icon: Sun },
+              { key: "dark", label: "Dark", icon: Moon },
+            ]}
+          />
         </div>
       )}
     </div>

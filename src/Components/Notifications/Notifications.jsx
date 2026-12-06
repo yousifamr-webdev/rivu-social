@@ -2,43 +2,78 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { CheckCheck, ChevronLeft, ChevronRight, Heart, MessageCircle, Repeat2, UserPlus } from "lucide-react";
+import {
+  CheckCheck,
+  Heart,
+  MessageCircle,
+  Repeat2,
+  UserPlus,
+} from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { formatRelativeTime } from "../../utils/formatTime";
 import Avatar from "../Common/Avatar";
 import EmptyState from "../Brand/EmptyState";
+import Button from "../UI/Button";
+import SegmentedTabs from "../UI/SegmentedTabs";
+import { UnreadDot } from "../UI/Badge";
+import Alert from "../UI/Alert";
+import Pagination from "../UI/Pagination";
+import { NotificationsSkeleton } from "../UI/Skeleton";
 
 function getNotificationMeta(notif) {
   const actor = notif.actor || notif.sender || notif.from || notif.user || {};
   const actorName = actor.name || "Someone";
   const type = (notif.type || notif.action || "").toLowerCase();
 
-  let icon = <Heart className="w-3.5 h-3.5" />;
-  let text = notif.message || "interacted with your post.";
+  let Icon = Heart;
+  let badgeColor = "var(--accent)";
+  let actionPhrase = "interacted with your post.";
 
   if (type.includes("follow")) {
-    icon = <UserPlus className="w-3.5 h-3.5" />;
-    text = notif.message || `${actorName} started following you.`;
+    Icon = UserPlus;
+    badgeColor = "var(--avatar-0)";
+    actionPhrase = "started following you.";
   } else if (type.includes("reply")) {
-    icon = <MessageCircle className="w-3.5 h-3.5" />;
-    text = notif.message || `${actorName} replied to your comment.`;
+    Icon = MessageCircle;
+    badgeColor = "var(--accent)";
+    actionPhrase = "replied to your comment.";
   } else if (type.includes("comment")) {
-    icon = <MessageCircle className="w-3.5 h-3.5" />;
-    text = notif.message || `${actorName} commented on your post.`;
+    Icon = MessageCircle;
+    badgeColor = "var(--avatar-1)";
+    actionPhrase = "commented on your post.";
   } else if (type.includes("share")) {
-    icon = <Repeat2 className="w-3.5 h-3.5" />;
-    text = notif.message || `${actorName} shared your post.`;
+    Icon = Repeat2;
+    badgeColor = "var(--avatar-1)";
+    actionPhrase = "shared your post.";
   } else if (type.includes("like")) {
-    icon = <Heart className="w-3.5 h-3.5" />;
-    text = notif.message || `${actorName} liked your post.`;
+    Icon = Heart;
+    badgeColor = "var(--accent)";
+    actionPhrase = "liked your post.";
   }
 
-  return { actor, actorName, icon, text };
+  // Prefer explicit API message if provided, while keeping actor name bold when possible
+  const rawMessage = typeof notif.message === "string" ? notif.message.trim() : "";
+  const messageWithoutActor =
+    rawMessage && rawMessage.toLowerCase().startsWith(actorName.toLowerCase())
+      ? rawMessage.slice(actorName.length).trim()
+      : null;
+
+  return {
+    actor,
+    actorName,
+    Icon,
+    badgeColor,
+    rawMessage,
+    messageWithoutActor: messageWithoutActor ?? actionPhrase,
+  };
 }
 
 /**
- * 5A Dedicated Notifications View powered by /notifications endpoints.
+ * Notifications view (PDF p.20 & p.29):
+ * - Header card: Jakarta 20/700, subtitle "{n} unread updates", All | Unread segmented tabs, Mark all as read (secondary sm)
+ * - Row: padding 14 20, avatar 44 with 20px typed badge, text 15 with name 600, time 12.5 --muted
+ * - Unread: --accent-tint fill, 3px left indicator (radius 0 3 3 0), 8px coral dot right
  */
 export default function Notifications() {
   const navigate = useNavigate();
@@ -108,155 +143,153 @@ export default function Notifications() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
-        className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-[var(--r-lg)] border p-5 space-y-3"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
         }}
       >
-        <div>
-          <h1
-            className="font-display font-bold text-xl tracking-[-0.015em]"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Notifications
-          </h1>
-          <p className="text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
-            {unreadCount > 0 ? `${unreadCount} unread updates` : "You're all caught up."}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex p-1 rounded-full border"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            {[
-              { value: false, label: "All" },
-              { value: true, label: "Unread" },
-            ].map((tab) => {
-              const active = unreadOnly === tab.value;
-              return (
-                <button
-                  key={tab.label}
-                  type="button"
-                  onClick={() => {
-                    setUnreadOnly(tab.value);
-                    setPage(1);
-                  }}
-                  className="h-7 px-3 rounded-full text-xs font-semibold cursor-pointer transition-colors"
-                  style={
-                    active
-                      ? { backgroundColor: "var(--rivu-aubergine)", color: "var(--bg-canvas)" }
-                      : { color: "var(--text-muted)" }
-                  }
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1
+              className="font-display font-bold text-[20px] leading-[1.3] tracking-[-0.015em]"
+              style={{ color: "var(--ink)" }}
+            >
+              Notifications
+            </h1>
+            <p
+              className="text-[13px] font-medium mt-0.5 tabular-nums"
+              style={{ color: "var(--muted)" }}
+            >
+              {unreadCount > 0
+                ? `${unreadCount} ${unreadCount === 1 ? "unread update" : "unread updates"}`
+                : "You’re all caught up."}
+            </p>
           </div>
 
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              disabled={markingAll}
-              onClick={handleMarkAllRead}
-              className="rivu-btn-secondary h-[34px] px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
-              <span>{markingAll ? "Marking…" : "Mark all as read"}</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedTabs
+              ariaLabel="Notifications filter"
+              value={unreadOnly ? "unread" : "all"}
+              onChange={(key) => {
+                setUnreadOnly(key === "unread");
+                setPage(1);
+              }}
+              tabs={[
+                { key: "all", label: "All" },
+                { key: "unread", label: "Unread" },
+              ]}
+            />
+
+            {unreadCount > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={markingAll}
+                onClick={handleMarkAllRead}
+                icon={<CheckCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
+              >
+                <span className="hidden min-[440px]:inline">
+                  {markingAll ? "Marking…" : "Mark all as read"}
+                </span>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
-      {isLoading && (
-        <div
-          className="rounded-2xl border p-5 h-48 animate-pulse"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-          }}
-        />
-      )}
+      {isLoading && <NotificationsSkeleton />}
 
       {isError && (
-        <div
-          role="alert"
-          className="rounded-2xl border p-4 text-sm font-medium"
-          style={{
-            backgroundColor: "var(--color-error-soft)",
-            borderColor: "var(--color-error)",
-            color: "var(--color-error)",
-          }}
-        >
+        <Alert tone="error">
           {getApiErrorMessage(error, "Couldn't load notifications.")}
-        </div>
+        </Alert>
       )}
 
       {!isLoading && !isError && notifications.length === 0 && (
         <EmptyState
-          title="You're all caught up."
-          description="When people like, comment, reply, or follow you, it'll show up here."
+          title="You’re all caught up."
+          description="When people like, comment, reply, or follow you, it’ll show up here."
         />
       )}
 
       {notifications.length > 0 && (
         <div
-          className="rounded-2xl border overflow-hidden divide-y"
+          className="rounded-[var(--r-lg)] border overflow-hidden divide-y"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border)",
           }}
         >
           {notifications.map((notif) => {
             const isRead = Boolean(notif.isRead ?? notif.read);
-            const { actor, actorName, icon, text } = getNotificationMeta(notif);
+            const { actor, actorName, Icon, badgeColor, rawMessage, messageWithoutActor } =
+              getNotificationMeta(notif);
 
             return (
               <button
                 key={notif._id || notif.id}
                 type="button"
                 onClick={() => handleNotificationClick(notif)}
-                className="w-full text-left p-4 flex items-start gap-3 transition-colors cursor-pointer hover:bg-[var(--bg-surface-hover)]"
+                className="relative w-full text-left py-[14px] px-5 flex items-center gap-3.5 transition-colors duration-[200ms] ease-out cursor-pointer hover:bg-[var(--hover)]"
                 style={{
-                  backgroundColor: isRead ? "transparent" : "var(--rivu-coral-soft)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: isRead ? "transparent" : "var(--accent-tint)",
+                  borderColor: "var(--border)",
                 }}
               >
-                <div className="relative shrink-0">
-                  <Avatar src={actor.photo} name={actorName} size={40} />
+                {!isRead && (
                   <span
-                    className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center"
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 bottom-0 w-[3px] rounded-r-[3px]"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  />
+                )}
+
+                <div className="relative shrink-0">
+                  <Avatar
+                    src={actor.photo}
+                    name={actorName}
+                    userId={actor._id}
+                    size={44}
+                  />
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center ring-2"
                     style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--rivu-coral)",
+                      backgroundColor: badgeColor,
+                      color: "var(--on-accent)",
+                      "--tw-ring-color": "var(--surface)",
                     }}
+                    aria-hidden="true"
                   >
-                    {icon}
+                    <Icon className="w-[11px] h-[11px]" strokeWidth={2.2} />
                   </span>
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm leading-snug" style={{ color: "var(--text-primary)" }}>
-                    {text}
+                  <p
+                    className="text-[15px] leading-[1.4] break-words"
+                    style={{ color: "var(--text)" }}
+                  >
+                    {rawMessage && !rawMessage.toLowerCase().startsWith(actorName.toLowerCase()) ? (
+                      rawMessage
+                    ) : (
+                      <>
+                        <span className="font-semibold">{actorName}</span>{" "}
+                        {messageWithoutActor}
+                      </>
+                    )}
                   </p>
-                  <span className="text-xs mt-1 inline-block" style={{ color: "var(--text-muted)" }}>
+                  <span
+                    className="text-[12.5px] font-medium mt-0.5 inline-block"
+                    style={{ color: "var(--muted)" }}
+                  >
                     {formatRelativeTime(notif.createdAt)}
                   </span>
                 </div>
 
-                {!isRead && (
-                  <span
-                    className="w-2 h-2 rounded-full mt-2 shrink-0"
-                    style={{ backgroundColor: "var(--rivu-coral)" }}
-                    aria-label="Unread notification"
-                  />
-                )}
+                {!isRead && <UnreadDot label="Unread notification" />}
               </button>
             );
           })}
@@ -264,35 +297,11 @@ export default function Notifications() {
       )}
 
       {pagination && pagination.numberOfPages > 1 && (
-        <div
-          className="rounded-2xl border px-4 py-3 flex items-center justify-between"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-          }}
-        >
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>Previous</span>
-          </button>
-          <span className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
-            Page {pagination.currentPage} of {pagination.numberOfPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= pagination.numberOfPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-          >
-            <span>Next</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        <Pagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.numberOfPages}
+          onPageChange={setPage}
+        />
       )}
     </div>
   );

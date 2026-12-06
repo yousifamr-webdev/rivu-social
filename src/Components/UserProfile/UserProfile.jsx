@@ -5,19 +5,24 @@ import toast from "react-hot-toast";
 import { UserCheck, UserPlus } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { formatCompactCount } from "../../utils/formatTime";
 import Avatar from "../Common/Avatar";
 import UserPosts from "../UserPosts/UserPosts";
+import Button from "../UI/Button";
+import Alert from "../UI/Alert";
+import { ProfileHeroSkeleton } from "../UI/Skeleton";
 
 /**
- * Public User Profile view powered by GET /users/:userId/profile
- * and PUT /users/:userId/follow.
+ * Public User Profile view (PDF p.28):
+ * Same hero without email/meta; Follow (secondary sm) / Following (ghost sm) replaces Change photo;
+ * no composer or settings tabs.
  */
 export default function UserProfile() {
   const { userId } = useParams();
   const queryClient = useQueryClient();
   const currentUserId = localStorage.getItem("userId");
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["userProfile", userId],
     queryFn: () => api.get(`/users/${userId}/profile`),
     select: (res) => res?.data?.data,
@@ -67,92 +72,92 @@ export default function UserProfile() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isError && (
-        <div
-          role="alert"
-          className="rounded-2xl border p-4 text-sm font-medium"
-          style={{
-            backgroundColor: "var(--color-error-soft)",
-            borderColor: "var(--color-error)",
-            color: "var(--color-error)",
-          }}
+        <Alert
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
         >
-          {getApiErrorMessage(error, "Couldn't load this profile.")}
-        </div>
+          {getApiErrorMessage(error, "Couldn’t load this profile.")}
+        </Alert>
       )}
 
       <section
-        className="rounded-2xl border p-6"
+        className="rounded-[var(--r-lg)] border p-5 sm:p-6"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
         }}
       >
         {isLoading ? (
-          <div className="flex items-center gap-4 animate-pulse">
-            <div className="w-[88px] h-[88px] rounded-full" style={{ backgroundColor: "var(--bg-surface-subtle)" }} />
-            <div className="space-y-2 flex-1">
-              <div className="h-5 w-40 rounded" style={{ backgroundColor: "var(--bg-surface-subtle)" }} />
-              <div className="h-3.5 w-24 rounded" style={{ backgroundColor: "var(--bg-surface-subtle)" }} />
-            </div>
-          </div>
+          <ProfileHeroSkeleton />
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <Avatar src={user?.photo} name={user?.name} size={88} />
+            <Avatar
+              src={user?.photo}
+              name={user?.name}
+              userId={user?._id || userId}
+              size={88}
+            />
 
-            <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex-1 min-w-0 space-y-2.5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h1
-                    className="font-display font-extrabold text-[26px] leading-[1.2] tracking-[-0.02em] truncate"
-                    style={{ color: "var(--text-primary)" }}
+                    className="font-display font-extrabold text-[24px] min-[900px]:text-[28px] leading-[1.2] tracking-[-0.02em] truncate"
+                    style={{ color: "var(--ink)" }}
+                    title={user?.name}
                   >
                     {user?.name}
                   </h1>
                   {user?.username && (
-                    <p className="text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+                    <p
+                      className="text-[14px] font-medium truncate mt-0.5"
+                      style={{ color: "var(--muted)" }}
+                    >
                       @{user.username}
                     </p>
                   )}
                 </div>
 
                 {userId !== currentUserId && (
-                  <button
-                    type="button"
-                    disabled={togglingFollow}
+                  <Button
+                    variant={isFollowing ? "ghost" : "secondary"}
+                    size="sm"
+                    loading={togglingFollow}
                     onClick={handleFollowToggle}
-                    className={`${
-                      isFollowing ? "rivu-btn-secondary" : "rivu-btn-primary"
-                    } h-[36px] px-4 inline-flex items-center gap-1.5 text-xs cursor-pointer`}
+                    className="min-w-[104px]"
+                    icon={
+                      isFollowing ? (
+                        <UserCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      ) : (
+                        <UserPlus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      )
+                    }
                   >
-                    {isFollowing ? (
-                      <>
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>Following</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="w-3.5 h-3.5" />
-                        <span>Follow</span>
-                      </>
-                    )}
-                  </button>
+                    <span>{isFollowing ? "Following" : "Follow"}</span>
+                  </Button>
                 )}
               </div>
 
-              <div className="flex items-center gap-5 pt-1 text-sm">
+              <div className="flex items-center gap-5 pt-0.5 text-[14px] tabular-nums">
                 <span>
-                  <strong className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                    {followersCount}
+                  <strong className="font-bold" style={{ color: "var(--text)" }}>
+                    {formatCompactCount(followersCount)}
                   </strong>{" "}
-                  <span style={{ color: "var(--text-muted)" }}>Followers</span>
+                  <span style={{ color: "var(--muted)" }}>Followers</span>
                 </span>
                 <span>
-                  <strong className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                    {user?.followingCount ?? user?.following?.length ?? 0}
+                  <strong className="font-bold" style={{ color: "var(--text)" }}>
+                    {formatCompactCount(
+                      user?.followingCount ?? user?.following?.length ?? 0,
+                    )}
                   </strong>{" "}
-                  <span style={{ color: "var(--text-muted)" }}>Following</span>
+                  <span style={{ color: "var(--muted)" }}>Following</span>
                 </span>
               </div>
             </div>
@@ -163,7 +168,7 @@ export default function UserProfile() {
       <UserPosts
         id={userId}
         emptyTitle="No posts yet."
-        emptyDescription="When this person shares posts, they'll show up here."
+        emptyDescription="When this person shares posts, they’ll show up here."
       />
     </div>
   );

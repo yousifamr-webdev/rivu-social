@@ -94,15 +94,37 @@ function App() {
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
           <Toaster
-            position="top-center"
+            position="bottom-center"
+            containerClassName="rivu-toaster"
             toastOptions={{
+              duration: 4000,
+              ariaProps: {
+                role: "status",
+                "aria-live": "polite",
+              },
               style: {
-                background: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "12px",
-                boxShadow: "var(--shadow-popover)",
+                width: "340px",
+                maxWidth: "calc(100vw - 32px)",
+                background: "var(--surface)",
+                color: "var(--text)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--r-menu)",
+                boxShadow: "var(--shadow)",
                 fontSize: "14px",
+                fontWeight: 500,
+                padding: "12px 14px",
+              },
+              success: {
+                iconTheme: {
+                  primary: "var(--success)",
+                  secondary: "var(--surface)",
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: "var(--danger)",
+                  secondary: "var(--surface)",
+                },
               },
             }}
           />

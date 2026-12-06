@@ -1,67 +1,97 @@
 import React from "react";
+import { AlertCircle } from "lucide-react";
 
 /**
- * 6A Minimal Ripple Linework empty state.
- * Uses 1px concentric arcs in Ink Muted with a single Sunset Coral focal dot.
+ * Empty & error state card (PDF p.22):
+ * - padding 48px 24px, centered, 16px radius, 1px --border
+ * - variant="empty": 72px ripple linework (--muted at 35/50/70% + 10px --accent dot)
+ * - variant="error": alert circle icon in --danger
  */
-export default function EmptyState({ title, description, action }) {
+export default function EmptyState({
+  title,
+  description,
+  action,
+  variant = "empty",
+  className = "",
+}) {
   return (
     <div
-      className="rounded-2xl border p-8 text-center flex flex-col items-center justify-center"
+      className={`rounded-[var(--r-lg)] border py-12 px-6 text-center flex flex-col items-center justify-center ${className}`}
       style={{
-        backgroundColor: "var(--bg-surface)",
-        borderColor: "var(--border-subtle)",
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
       }}
     >
-      <svg
-        width="76"
-        height="76"
-        viewBox="0 0 76 76"
-        fill="none"
-        className="mb-4"
-        aria-hidden="true"
-      >
-        <circle
-          cx="38"
-          cy="38"
-          r="34"
-          stroke="var(--text-muted)"
-          strokeOpacity="0.22"
-          strokeWidth="1"
-        />
-        <circle
-          cx="38"
-          cy="38"
-          r="24"
-          stroke="var(--text-muted)"
-          strokeOpacity="0.34"
-          strokeWidth="1"
-        />
-        <circle
-          cx="38"
-          cy="38"
-          r="14"
-          stroke="var(--text-muted)"
-          strokeOpacity="0.48"
-          strokeWidth="1"
-        />
-        <circle cx="38" cy="38" r="5" fill="var(--rivu-coral)" />
-      </svg>
+      {variant === "error" ? (
+        <div
+          className="w-12 h-12 rounded-full border flex items-center justify-center mb-4"
+          style={{
+            backgroundColor: "var(--danger-tint)",
+            borderColor: "color-mix(in srgb, var(--danger) 40%, transparent)",
+            color: "var(--danger)",
+          }}
+          aria-hidden="true"
+        >
+          <AlertCircle className="w-6 h-6" strokeWidth={1.75} />
+        </div>
+      ) : (
+        <svg
+          width="72"
+          height="72"
+          viewBox="0 0 72 72"
+          fill="none"
+          className="mb-4"
+          aria-hidden="true"
+        >
+          <circle
+            cx="36"
+            cy="36"
+            r="34"
+            stroke="var(--muted)"
+            strokeOpacity="0.35"
+            strokeWidth="1"
+          />
+          <circle
+            cx="36"
+            cy="36"
+            r="23"
+            stroke="var(--muted)"
+            strokeOpacity="0.5"
+            strokeWidth="1"
+          />
+          <circle
+            cx="36"
+            cy="36"
+            r="13"
+            stroke="var(--muted)"
+            strokeOpacity="0.7"
+            strokeWidth="1"
+          />
+          <circle cx="36" cy="36" r="5" fill="var(--accent)" />
+        </svg>
+      )}
+
       <h3
-        className="font-display font-bold text-base"
-        style={{ color: "var(--text-primary)" }}
+        className="font-display font-bold text-[18px] leading-[1.3] tracking-[-0.01em]"
+        style={{ color: "var(--ink)" }}
       >
         {title}
       </h3>
+
       {description && (
         <p
-          className="text-sm mt-1.5 max-w-sm leading-relaxed"
-          style={{ color: "var(--text-muted)" }}
+          className="text-[15px] leading-[1.5] mt-2 max-w-[360px]"
+          style={{ color: "var(--muted)" }}
         >
           {description}
         </p>
       )}
-      {action && <div className="mt-4">{action}</div>}
+
+      {action && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,14 +2,17 @@ import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Loader2 } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import Modal from "../Common/Modal";
 import Avatar from "../Common/Avatar";
+import Button from "../UI/Button";
+import { Textarea } from "../UI/Input";
+import Alert from "../UI/Alert";
+import { SkeletonBlock } from "../UI/Skeleton";
 
 /**
- * Clickable Likes List Modal powered by GET /posts/:postId/likes.
+ * Clickable Likes List Modal powered by GET /posts/:postId/likes (PDF p.21, width 380).
  */
 export function LikesListModal({ postId, isOpen, onClose }) {
   const [page, setPage] = useState(1);
@@ -25,40 +28,63 @@ export function LikesListModal({ postId, isOpen, onClose }) {
   const pagination = data?.meta?.pagination;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Liked by" maxWidth="max-w-md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Liked by" size="sm">
       {isLoading && (
-        <div className="py-8 flex justify-center">
-          <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--rivu-coral)" }} />
+        <div className="space-y-3 py-1">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="flex items-center gap-3">
+              <SkeletonBlock className="w-10 h-10 rounded-full shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <SkeletonBlock className="h-3.5 w-32" />
+                <SkeletonBlock className="h-3 w-20" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
       {isError && (
-        <p className="text-sm py-4" style={{ color: "var(--color-error)" }}>
+        <Alert tone="error">
           {getApiErrorMessage(error, "Couldn't load likes.")}
-        </p>
+        </Alert>
       )}
 
       {!isLoading && !isError && likes.length === 0 && (
-        <p className="text-sm py-4 text-center" style={{ color: "var(--text-muted)" }}>
+        <p
+          className="text-[14px] py-4 text-center"
+          style={{ color: "var(--muted)" }}
+        >
           No likes yet. Be the first to like this post.
         </p>
       )}
 
-      <div className="space-y-2.5">
+      <div className="space-y-1">
         {likes.map((person) => (
           <Link
             key={person._id}
             to={`/user/${person._id}`}
             onClick={onClose}
-            className="flex items-center gap-3 p-2 rounded-xl transition-colors hover:bg-[var(--bg-surface-hover)]"
+            className="flex items-center gap-3 p-2 rounded-[var(--r-md)] transition-colors duration-[120ms] hover:bg-[var(--hover)]"
           >
-            <Avatar src={person.photo} name={person.name} size={40} />
+            <Avatar
+              src={person.photo}
+              name={person.name}
+              userId={person._id}
+              size={40}
+            />
             <div className="min-w-0">
-              <div className="text-[15px] font-semibold truncate" style={{ color: "var(--text-primary)" }}>
+              <div
+                className="text-[15px] font-semibold leading-[1.35] truncate"
+                style={{ color: "var(--text)" }}
+                title={person.name}
+              >
                 {person.name}
               </div>
               {person.username && (
-                <div className="text-[13px] truncate" style={{ color: "var(--text-muted)" }}>
+                <div
+                  className="text-[13px] font-medium truncate"
+                  style={{ color: "var(--muted)" }}
+                >
                   @{person.username}
                 </div>
               )}
@@ -68,26 +94,32 @@ export function LikesListModal({ postId, isOpen, onClose }) {
       </div>
 
       {pagination && pagination.numberOfPages > 1 && (
-        <div className="flex items-center justify-between pt-4 mt-4 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-          <button
-            type="button"
+        <div
+          className="flex items-center justify-between pt-4 mt-4 border-t"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rivu-btn-secondary h-[34px] px-3.5 text-xs disabled:opacity-40 cursor-pointer"
           >
             Previous
-          </button>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+          </Button>
+          <span
+            className="text-[13px] font-medium tabular-nums"
+            style={{ color: "var(--muted)" }}
+          >
             Page {page} of {pagination.numberOfPages}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={page >= pagination.numberOfPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rivu-btn-secondary h-[34px] px-3.5 text-xs disabled:opacity-40 cursor-pointer"
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
     </Modal>
@@ -95,7 +127,7 @@ export function LikesListModal({ postId, isOpen, onClose }) {
 }
 
 /**
- * Share / Repost Modal powered by POST /posts/:postId/share.
+ * Share / Repost Modal powered by POST /posts/:postId/share (PDF p.21).
  */
 export function SharePostModal({ post, isOpen, onClose }) {
   const queryClient = useQueryClient();
@@ -129,32 +161,44 @@ export function SharePostModal({ post, isOpen, onClose }) {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Share Post">
+    <Modal isOpen={isOpen} onClose={onClose} title="Share Post" size="default">
       <form onSubmit={handleShare} className="space-y-4">
-        <textarea
+        <Textarea
           rows={3}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Add your thoughts about this post (optional)…"
-          className="rivu-input w-full p-3.5 text-[15px] leading-[1.55] resize-none"
+          aria-label="Share caption"
+          className="resize-none"
         />
 
         {targetPost && (
           <div
-            className="rounded-xl border p-3.5 space-y-2"
+            className="rounded-[var(--r-md)] border p-3.5 space-y-2"
             style={{
-              backgroundColor: "var(--bg-surface-subtle)",
-              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--hover)",
+              borderColor: "var(--border)",
             }}
           >
             <div className="flex items-center gap-2">
-              <Avatar src={targetPost.user?.photo} name={targetPost.user?.name} size={28} />
-              <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+              <Avatar
+                src={targetPost.user?.photo}
+                name={targetPost.user?.name}
+                userId={targetPost.user?._id}
+                size={28}
+              />
+              <span
+                className="text-[14px] font-semibold truncate"
+                style={{ color: "var(--text)" }}
+              >
                 {targetPost.user?.name}
               </span>
             </div>
             {targetPost.body && (
-              <p className="text-sm line-clamp-3" style={{ color: "var(--text-secondary)" }}>
+              <p
+                className="text-[14px] leading-[1.45] line-clamp-3"
+                style={{ color: "var(--muted)" }}
+              >
                 {targetPost.body}
               </p>
             )}
@@ -162,35 +206,20 @@ export function SharePostModal({ post, isOpen, onClose }) {
               <img
                 src={targetPost.image}
                 alt="Shared post preview"
-                className="w-full max-h-40 object-cover rounded-lg border"
-                style={{ borderColor: "var(--border-subtle)" }}
+                className="w-full max-h-40 object-cover rounded-[var(--r-sm)] border"
+                style={{ borderColor: "var(--border)" }}
               />
             )}
           </div>
         )}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rivu-btn-secondary h-10 px-4 cursor-pointer"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rivu-btn-primary h-10 px-5 inline-flex items-center gap-2 cursor-pointer"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Sharing…</span>
-              </>
-            ) : (
-              <span>Share</span>
-            )}
-          </button>
+          </Button>
+          <Button type="submit" variant="primary" size="sm" loading={isSubmitting}>
+            {isSubmitting ? "Sharing…" : "Share"}
+          </Button>
         </div>
       </form>
     </Modal>

@@ -13,6 +13,7 @@ dist-ssr
 *.local
 repomix-output.xml
 test-api.mjs
+brand/
 
 # Editor directories and files
 .vscode/*

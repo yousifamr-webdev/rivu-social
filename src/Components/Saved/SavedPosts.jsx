@@ -1,19 +1,23 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import PostCard from "../PostCard/PostCard";
 import EmptyState from "../Brand/EmptyState";
+import Alert from "../UI/Alert";
+import Button from "../UI/Button";
+import Pagination from "../UI/Pagination";
+import { PostCardSkeleton } from "../UI/Skeleton";
 
 /**
- * Saved / Bookmarked posts view powered by GET /users/bookmarks.
+ * Saved / Bookmarked posts view (PDF p.30).
  */
 export default function SavedPosts() {
   const [page, setPage] = useState(1);
+  const navigate = useNavigate();
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["getBookmarks", page],
     queryFn: () => api.get(`/users/bookmarks?page=${page}&limit=10`),
     select: (res) => res?.data,
@@ -23,47 +27,46 @@ export default function SavedPosts() {
   const pagination = data?.meta?.pagination;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
-        className="rounded-2xl border p-5"
+        className="rounded-[var(--r-lg)] border p-5"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
         }}
       >
         <h1
-          className="font-display font-bold text-xl tracking-[-0.015em]"
-          style={{ color: "var(--text-primary)" }}
+          className="font-display font-bold text-[20px] leading-[1.3] tracking-[-0.015em]"
+          style={{ color: "var(--ink)" }}
         >
           Saved Bookmarks
         </h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
+        <p
+          className="text-[14px] leading-[1.4] mt-1"
+          style={{ color: "var(--muted)" }}
+        >
           Posts you saved to revisit anytime.
         </p>
       </div>
 
       {isLoading && (
-        <div
-          className="rounded-2xl border p-5 h-44 animate-pulse"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-          }}
-        />
+        <div className="space-y-3">
+          <PostCardSkeleton showMedia />
+          <PostCardSkeleton showMedia={false} />
+        </div>
       )}
 
       {isError && (
-        <div
-          role="alert"
-          className="rounded-2xl border p-4 text-sm font-medium"
-          style={{
-            backgroundColor: "var(--color-error-soft)",
-            borderColor: "var(--color-error)",
-            color: "var(--color-error)",
-          }}
+        <Alert
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
         >
-          {getApiErrorMessage(error, "Couldn't load saved bookmarks.")}
-        </div>
+          {getApiErrorMessage(error, "Couldn’t load saved bookmarks.")}
+        </Alert>
       )}
 
       {!isLoading && !isError && bookmarks.length === 0 && (
@@ -71,52 +74,31 @@ export default function SavedPosts() {
           title="Nothing saved yet."
           description="Bookmark posts you want to revisit anytime."
           action={
-            <Link
-              to="/"
-              className="rivu-btn-primary h-[36px] px-4 inline-flex items-center"
-            >
+            <Button variant="primary" size="sm" onClick={() => navigate("/")}>
               Explore Feed
-            </Link>
+            </Button>
           }
         />
       )}
 
       <div className="space-y-3">
         {bookmarks.map((post) => (
-          <PostCard key={post.id || post._id} post={{ ...post, bookmarked: true }} />
+          <PostCard
+            key={post.id || post._id}
+            post={{ ...post, bookmarked: true }}
+          />
         ))}
       </div>
 
       {pagination && pagination.numberOfPages > 1 && (
-        <div
-          className="rounded-2xl border px-4 py-3 flex items-center justify-between"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+        <Pagination
+          currentPage={pagination.currentPage}
+          totalPages={pagination.numberOfPages}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-        >
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>Previous</span>
-          </button>
-          <span className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
-            Page {pagination.currentPage} of {pagination.numberOfPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= pagination.numberOfPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rivu-btn-secondary h-[34px] px-3.5 inline-flex items-center gap-1 text-xs disabled:opacity-40 cursor-pointer"
-          >
-            <span>Next</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        />
       )}
     </div>
   );

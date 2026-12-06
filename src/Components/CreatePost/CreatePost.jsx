@@ -2,14 +2,19 @@ import React, { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import Avatar from "../Common/Avatar";
+import Button from "../UI/Button";
+import Alert from "../UI/Alert";
 
 /**
- * Rivu Post Composer (POST /posts).
- * Supports text, single-image upload with 12px rounded preview, and image removal.
+ * Rivu Post Composer (POST /posts, PDF p.17 & p.33):
+ * - Card padding 16px 20px, focus-within border --focus + 3px halo
+ * - 40px avatar, borderless auto-grow textarea (min 48px, 15px)
+ * - Image preview (12px radius, 30px top-right remove circle)
+ * - Divider + Photo (ghost sm, label hidden < 360px) left, Post (primary sm) right
  */
 export default function CreatePost() {
   const queryClient = useQueryClient();
@@ -17,6 +22,7 @@ export default function CreatePost() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const { data: currentUser } = useQuery({
     queryKey: ["getUserData"],
@@ -38,6 +44,7 @@ export default function CreatePost() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
+    setSubmitError("");
   }
 
   function clearImage() {
@@ -59,10 +66,11 @@ export default function CreatePost() {
     if (selectedFile) postData.append("image", selectedFile);
 
     setIsSubmitting(true);
+    setSubmitError("");
     try {
       const res = await api.post("/posts", postData);
       if (res.data?.success) {
-        toast.success("Your post is live.");
+        toast.success("Post published.");
         reset();
         clearImage();
         queryClient.invalidateQueries({ queryKey: ["getFeedPosts"] });
@@ -71,7 +79,12 @@ export default function CreatePost() {
         queryClient.invalidateQueries({ queryKey: ["getSinglePost"] });
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Couldn't publish your post. Check your connection and try again."));
+      setSubmitError(
+        getApiErrorMessage(
+          err,
+          "Couldn’t publish your post. Check your connection and try again.",
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -80,31 +93,40 @@ export default function CreatePost() {
   return (
     <form
       onSubmit={handleSubmit(handleAddPost)}
-      className="rounded-2xl border p-4 sm:p-5 mb-4"
+      className="rivu-field-focus-within rounded-[var(--r-lg)] border py-4 px-5 transition-[border-color,box-shadow] duration-[100ms]"
       style={{
-        backgroundColor: "var(--bg-surface)",
-        borderColor: "var(--border-subtle)",
+        backgroundColor: "var(--surface)",
+        borderColor: "var(--border)",
       }}
     >
       <div className="flex gap-3 items-start">
-        <Avatar src={currentUser?.photo} name={currentUser?.name || "You"} size={40} />
+        <Avatar
+          src={currentUser?.photo}
+          name={currentUser?.name || "You"}
+          userId={currentUser?._id}
+          size={40}
+        />
+
         <div className="flex-1 min-w-0">
           <textarea
             rows={2}
+            readOnly={isSubmitting}
             placeholder="Share a thought, moment, or photo…"
-            className="w-full resize-none bg-transparent text-[15px] leading-[1.55] focus:outline-none placeholder:text-[var(--text-muted)]"
-            style={{ color: "var(--text-primary)" }}
+            aria-label="Post content"
+            className="w-full min-h-[48px] resize-none bg-transparent border-0 text-[15px] leading-[1.55] focus:outline-none placeholder:text-[var(--faint)]"
+            style={{ color: "var(--text)" }}
             onInput={(e) => {
               e.target.style.height = "auto";
               e.target.style.height = `${Math.min(e.target.scrollHeight, 240)}px`;
+              if (submitError) setSubmitError("");
             }}
             {...register("body")}
           />
 
           {previewUrl && (
             <div
-              className="relative mt-3 rounded-xl overflow-hidden border"
-              style={{ borderColor: "var(--border-subtle)" }}
+              className="relative mt-3 rounded-[var(--r-md)] overflow-hidden border"
+              style={{ borderColor: "var(--border)" }}
             >
               <img
                 src={previewUrl}
@@ -113,52 +135,69 @@ export default function CreatePost() {
               />
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={clearImage}
                 aria-label="Remove selected image"
-                className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 text-white inline-flex items-center justify-center hover:bg-black/85 cursor-pointer"
+                className="rivu-hit-target absolute top-2 right-2 w-[30px] h-[30px] rounded-full inline-flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-50"
+                style={{
+                  backgroundColor: "rgba(18, 21, 54, 0.72)",
+                  color: "var(--on-accent)",
+                }}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={2} />
               </button>
+            </div>
+          )}
+
+          {submitError && (
+            <div className="mt-3">
+              <Alert tone="error">{submitError}</Alert>
             </div>
           )}
 
           <div
             className="flex items-center justify-between pt-3 mt-3 border-t"
-            style={{ borderColor: "var(--border-subtle)" }}
+            style={{ borderColor: "var(--border)" }}
           >
-            <div className="flex items-center gap-2">
+            <div>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
+                disabled={isSubmitting}
                 onChange={handleFileChange}
-                className="hidden"
+                className="sr-only"
                 id="create-post-image"
               />
               <label
                 htmlFor="create-post-image"
-                className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-full text-[13px] font-medium cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                style={{ color: "var(--text-muted)" }}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                aria-label="Attach photo"
+                className={`rivu-hit-target h-[34px] px-3 min-[360px]:px-4 rounded-full inline-flex items-center gap-2 text-[14px] font-semibold cursor-pointer transition-colors duration-[120ms] hover:bg-[var(--hover)] hover:text-[var(--text)] ${
+                  isSubmitting ? "pointer-events-none opacity-45" : ""
+                }`}
+                style={{ color: "var(--muted)" }}
               >
-                <ImagePlus className="w-4 h-4" strokeWidth={1.85} />
-                <span>Photo</span>
+                <ImagePlus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden min-[360px]:inline">Photo</span>
               </label>
             </div>
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
+              loading={isSubmitting}
               disabled={!canSubmit}
-              className="rivu-btn-primary h-[36px] px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Posting…</span>
-                </>
-              ) : (
-                <span>Post</span>
-              )}
-            </button>
+              {isSubmitting ? "Posting…" : "Post"}
+            </Button>
           </div>
         </div>
       </div>

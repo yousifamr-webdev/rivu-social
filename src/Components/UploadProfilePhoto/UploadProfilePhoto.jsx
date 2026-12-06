@@ -1,16 +1,17 @@
 import React, { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import Modal from "../Common/Modal";
+import Avatar from "../Common/Avatar";
+import Button from "../UI/Button";
 
 /**
- * Profile photo upload trigger + modal (PUT /users/upload-photo).
- * Syncs updated avatar across profile, navbar, and posts.
+ * Profile photo upload trigger + modal (PUT /users/upload-photo, PDF p.21 & p.28).
  */
-export default function UploadProfilePhoto({ currentPhoto, currentName }) {
+export default function UploadProfilePhoto({ currentPhoto, currentName, userId }) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -65,23 +66,23 @@ export default function UploadProfilePhoto({ currentPhoto, currentName }) {
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={() => setIsOpen(true)}
-        className="rivu-btn-secondary h-[36px] px-4 inline-flex items-center gap-2 text-xs cursor-pointer"
+        icon={<Camera className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
       >
-        <Camera className="w-3.5 h-3.5" />
         <span>Change photo</span>
-      </button>
+      </Button>
 
-      <Modal isOpen={isOpen} onClose={closeModal} title="Change Profile Photo" maxWidth="max-w-md">
+      <Modal isOpen={isOpen} onClose={closeModal} title="Change Profile Photo" size="edit">
         <form onSubmit={handleUploadPhoto} className="space-y-4">
-          <div className="flex flex-col items-center gap-3 py-2">
-            <img
+          <div className="flex flex-col items-center gap-3.5 py-2">
+            <Avatar
               src={previewUrl || currentPhoto}
-              alt={currentName || "Profile preview"}
-              className="w-28 h-28 rounded-full object-cover border"
-              style={{ borderColor: "var(--border-subtle)" }}
+              name={currentName}
+              userId={userId}
+              size={88}
             />
 
             <input
@@ -89,40 +90,42 @@ export default function UploadProfilePhoto({ currentPhoto, currentName }) {
               type="file"
               accept="image/*"
               onChange={handleFileChange}
-              className="hidden"
+              className="sr-only"
               id="upload-profile-photo-input"
             />
             <label
               htmlFor="upload-profile-photo-input"
-              className="rivu-btn-secondary h-[36px] px-4 inline-flex items-center gap-2 text-xs cursor-pointer"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="h-[34px] px-4 rounded-full border inline-flex items-center gap-2 text-[14px] font-semibold cursor-pointer transition-colors hover:bg-[var(--hover)]"
+              style={{
+                borderColor: "var(--border-strong)",
+                color: "var(--text)",
+              }}
             >
-              <Camera className="w-3.5 h-3.5" />
+              <Camera className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{selectedFile ? "Choose another photo" : "Choose photo"}</span>
             </label>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={closeModal}
-              className="rivu-btn-secondary h-10 px-4 cursor-pointer"
-            >
+            <Button variant="secondary" size="sm" onClick={closeModal}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={!selectedFile || uploading}
-              className="rivu-btn-primary h-10 px-5 inline-flex items-center gap-2 cursor-pointer"
+              variant="primary"
+              size="sm"
+              loading={uploading}
+              disabled={!selectedFile}
             >
-              {uploading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Uploading…</span>
-                </>
-              ) : (
-                <span>Save Photo</span>
-              )}
-            </button>
+              {uploading ? "Uploading…" : "Save Photo"}
+            </Button>
           </div>
         </form>
       </Modal>

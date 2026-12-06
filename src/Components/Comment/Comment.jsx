@@ -3,10 +3,9 @@ import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
-  CornerDownRight,
   Heart,
   ImagePlus,
-  Loader2,
+  MessageCircle,
   Pencil,
   Send,
   Trash2,
@@ -14,12 +13,16 @@ import {
 } from "lucide-react";
 import { api } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/apiError";
-import { formatRelativeTime } from "../../utils/formatTime";
+import { formatCompactCount, formatRelativeTime } from "../../utils/formatTime";
 import Avatar from "../Common/Avatar";
+import Button, { ButtonSpinner } from "../UI/Button";
+import { SkeletonBlock } from "../UI/Skeleton";
 
 /**
- * Renders a comment or 1-level reply with like, owner edit,
- * comment-owner or post-owner delete, and 1-level reply thread.
+ * Renders a comment or 1-level reply (PDF p.18):
+ * - Avatar 32, bubble --hover, radius 12, padding 10 14, author 14/600, time 12/500 --muted, text 14.5
+ * - 28px ghost action chips (12.5/600): like, reply, edit, delete (--danger, icon+label, no underline)
+ * - 1-level reply thread indented via 2px guide line (--border-strong, ml-[14px], pl-4)
  */
 export default function Comment({
   comment,
@@ -38,7 +41,9 @@ export default function Comment({
   const canDelete = isCommentOwner || postOwnerId === currentUserId;
 
   const initialLiked = Array.isArray(comment?.likes)
-    ? comment.likes.some((id) => (typeof id === "string" ? id : id?._id) === currentUserId)
+    ? comment.likes.some(
+        (id) => (typeof id === "string" ? id : id?._id) === currentUserId,
+      )
     : false;
 
   const [liked, setLiked] = useState(initialLiked);
@@ -51,6 +56,8 @@ export default function Comment({
   const [editText, setEditText] = useState(comment?.content || "");
   const [editFile, setEditFile] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const [showReplies, setShowReplies] = useState(false);
@@ -168,6 +175,7 @@ export default function Comment({
       );
       if (res.data?.success) {
         toast.success(isReply ? "Reply deleted." : "Comment deleted.");
+        setConfirmingDelete(false);
         invalidateCommentQueries({ skipOwnReplies: !isReply });
       }
     } catch (err) {
@@ -237,77 +245,112 @@ export default function Comment({
   return (
     <div className="space-y-2">
       <div className="flex items-start gap-2.5">
-        <Link to={profileHref} className="shrink-0 mt-0.5">
-          <Avatar src={creator?.photo} name={creator?.name} size={32} />
+        <Link to={profileHref} className="shrink-0 mt-0.5 rounded-full">
+          <Avatar
+            src={creator?.photo}
+            name={creator?.name}
+            userId={creator?._id}
+            size={32}
+          />
         </Link>
 
         <div className="flex-1 min-w-0">
-          {/* Comment Bubble */}
+          {/* Comment Bubble (PDF p.18: --hover, radius 12, padding 10 14) */}
           <div
-            className="rounded-xl px-3.5 py-2.5"
-            style={{ backgroundColor: "var(--bg-surface-subtle)" }}
+            className="rounded-[var(--r-md)] px-[14px] py-[10px]"
+            style={{ backgroundColor: "var(--hover)" }}
           >
             <div className="flex items-center justify-between gap-2">
               <Link
                 to={profileHref}
-                className="text-[14px] font-semibold hover:underline truncate"
-                style={{ color: "var(--text-primary)" }}
+                className="text-[14px] font-semibold leading-[1.35] hover:underline truncate"
+                style={{ color: "var(--text)" }}
+                title={creator?.name || "Rivu User"}
               >
                 {creator?.name || "Rivu User"}
               </Link>
-              <span className="text-[12px] shrink-0" style={{ color: "var(--text-muted)" }}>
+              <span
+                className="text-[12px] font-medium shrink-0"
+                style={{ color: "var(--muted)" }}
+              >
                 {formatRelativeTime(comment.createdAt)}
               </span>
             </div>
 
             {isEditing ? (
-              <form onSubmit={handleSaveEdit} className="mt-2 space-y-2">
+              <form
+                onSubmit={handleSaveEdit}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setIsEditing(false);
+                    setEditText(comment.content || "");
+                    setEditFile(null);
+                  }
+                }}
+                className="mt-2 space-y-2.5"
+              >
                 <input
                   type="text"
+                  autoFocus
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
-                  className="rivu-input w-full h-9 px-3 text-sm"
+                  className="rivu-field w-full h-10 rounded-[var(--r-md)] border px-3 text-[14.5px]"
+                  style={{
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--text)",
+                  }}
                   placeholder="Edit your comment…"
+                  aria-label="Edit comment"
                 />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <input
                       ref={editFileRef}
                       type="file"
                       accept="image/*"
                       onChange={(e) => setEditFile(e.target.files?.[0] || null)}
-                      className="hidden"
+                      className="sr-only"
                       id={`edit-comment-img-${commentId}`}
                     />
                     <label
                       htmlFor={`edit-comment-img-${commentId}`}
-                      className="text-xs inline-flex items-center gap-1 cursor-pointer hover:underline"
-                      style={{ color: "var(--text-muted)" }}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          editFileRef.current?.click();
+                        }
+                      }}
+                      className="h-[34px] px-3 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold cursor-pointer transition-colors hover:bg-[var(--surface)]"
+                      style={{ color: "var(--muted)" }}
                     >
-                      <ImagePlus className="w-3.5 h-3.5" />
-                      <span>{editFile ? editFile.name : "Change image"}</span>
+                      <ImagePlus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      <span className="truncate max-w-[160px]">
+                        {editFile ? editFile.name : "Change image"}
+                      </span>
                     </label>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => {
                         setIsEditing(false);
                         setEditText(comment.content || "");
                         setEditFile(null);
                       }}
-                      className="rivu-btn-secondary h-7 px-3 text-xs cursor-pointer"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
-                      disabled={savingEdit}
-                      className="rivu-btn-primary h-7 px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
+                      variant="primary"
+                      size="sm"
+                      loading={savingEdit}
                     >
-                      {savingEdit && <Loader2 className="w-3 h-3 animate-spin" />}
-                      <span>Save</span>
-                    </button>
+                      {savingEdit ? "Saving…" : "Save"}
+                    </Button>
                   </div>
                 </div>
               </form>
@@ -315,8 +358,8 @@ export default function Comment({
               <>
                 {comment.content && (
                   <p
-                    className="text-[14px] leading-[1.5] mt-1 whitespace-pre-wrap break-words"
-                    style={{ color: "var(--text-primary)" }}
+                    className="text-[14.5px] leading-[1.45] mt-1 whitespace-pre-wrap break-words"
+                    style={{ color: "var(--text)" }}
                   >
                     {comment.content}
                   </p>
@@ -325,140 +368,196 @@ export default function Comment({
                   <img
                     src={comment.image}
                     alt="Comment attachment"
-                    className="mt-2 max-h-56 rounded-xl border object-cover"
-                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="mt-2 max-w-[260px] w-full max-h-56 rounded-[var(--r-md)] border object-cover"
+                    style={{ borderColor: "var(--border)" }}
                   />
                 )}
               </>
             )}
           </div>
 
-          {/* Inline Comment Action Bar */}
-          <div className="flex flex-wrap items-center gap-3 px-1.5 mt-1 text-[12px] font-medium">
-            <button
-              type="button"
-              onClick={handleToggleLike}
-              className="inline-flex items-center gap-1 cursor-pointer transition-colors hover:opacity-80"
-              style={{ color: liked ? "var(--rivu-coral)" : "var(--text-muted)" }}
-            >
-              <Heart
-                className={`w-3.5 h-3.5 ${likeAnimating ? "rivu-pop" : ""}`}
-                fill={liked ? "currentColor" : "none"}
-                strokeWidth={1.85}
-              />
-              <span>{likesCount > 0 ? likesCount : "Like"}</span>
-            </button>
-
-            {!isReply && (
+          {/* 28px Ghost Action Chips (PDF p.18) */}
+          {!isEditing && (
+            <div className="flex flex-wrap items-center gap-1 mt-1">
               <button
                 type="button"
-                onClick={() => {
-                  setReplyComposerOpen((prev) => !prev);
-                  setShowReplies(true);
-                }}
-                className="inline-flex items-center gap-1 cursor-pointer hover:underline"
-                style={{ color: "var(--text-muted)" }}
+                onClick={handleToggleLike}
+                aria-pressed={liked}
+                aria-label={liked ? "Unlike comment" : "Like comment"}
+                className="rivu-hit-target h-7 px-2 rounded-full inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-colors duration-[120ms] hover:bg-[var(--hover)]"
+                style={{ color: liked ? "var(--accent)" : "var(--muted)" }}
               >
-                <CornerDownRight className="w-3.5 h-3.5" strokeWidth={1.85} />
-                <span>Reply</span>
-              </button>
-            )}
-
-            {isCommentOwner && !isEditing && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditText(comment.content || "");
-                  setIsEditing(true);
-                }}
-                className="inline-flex items-center gap-1 cursor-pointer hover:underline"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <Pencil className="w-3 h-3" strokeWidth={1.85} />
-                <span>Edit</span>
-              </button>
-            )}
-
-            {canDelete && (
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={handleDelete}
-                className="inline-flex items-center gap-1 cursor-pointer hover:underline disabled:opacity-50"
-                style={{ color: "var(--color-error)" }}
-              >
-                <Trash2 className="w-3 h-3" strokeWidth={1.85} />
-                <span>{deleting ? "Deleting…" : "Delete"}</span>
-              </button>
-            )}
-
-            {!isReply && repliesCount > 0 && !showReplies && (
-              <button
-                type="button"
-                onClick={() => setShowReplies(true)}
-                className="font-semibold cursor-pointer hover:underline"
-                style={{ color: "var(--rivu-indigo)" }}
-              >
-                View {repliesCount} {repliesCount === 1 ? "reply" : "replies"}
-              </button>
-            )}
-          </div>
-
-          {/* 1-Level Reply Composer */}
-          {!isReply && replyComposerOpen && (
-            <form onSubmit={handleSendReply} className="mt-2.5 ml-2 space-y-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={`Reply to ${creator?.name || "comment"}…`}
-                  className="rivu-input flex-1 h-9 px-3 text-sm"
+                <Heart
+                  className={`w-3.5 h-3.5 shrink-0 ${likeAnimating ? "rivu-pop" : ""}`}
+                  fill={liked ? "currentColor" : "none"}
+                  strokeWidth={1.75}
                 />
-                <input
-                  ref={replyFileRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleReplyFileChange}
-                  className="hidden"
-                  id={`reply-file-${commentId}`}
-                />
-                <label
-                  htmlFor={`reply-file-${commentId}`}
-                  aria-label="Attach photo to reply"
-                  className="w-9 h-9 rounded-full border inline-flex items-center justify-center cursor-pointer hover:bg-[var(--bg-surface-hover)]"
-                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
-                >
-                  <ImagePlus className="w-4 h-4" />
-                </label>
+                <span className="tabular-nums">
+                  {likesCount > 0 ? formatCompactCount(likesCount) : "Like"}
+                </span>
+              </button>
+
+              {!isReply && (
                 <button
-                  type="submit"
-                  disabled={sendingReply || (!replyText.trim() && !replyFile)}
-                  aria-label="Send reply"
-                  className="rivu-btn-primary w-9 h-9 inline-flex items-center justify-center cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setReplyComposerOpen((prev) => !prev);
+                    setShowReplies(true);
+                  }}
+                  className="rivu-hit-target h-7 px-2 rounded-full inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-colors duration-[120ms] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                  style={{ color: "var(--muted)" }}
                 >
-                  {sendingReply ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Reply</span>
                 </button>
+              )}
+
+              {isCommentOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditText(comment.content || "");
+                    setIsEditing(true);
+                    setConfirmingDelete(false);
+                  }}
+                  className="rivu-hit-target h-7 px-2 rounded-full inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-colors duration-[120ms] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                  style={{ color: "var(--muted)" }}
+                >
+                  <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Edit</span>
+                </button>
+              )}
+
+              {canDelete && !confirmingDelete && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="rivu-hit-target h-7 px-2 rounded-full inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-colors duration-[120ms] hover:bg-[var(--danger-tint)]"
+                  style={{ color: "var(--danger)" }}
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Delete</span>
+                </button>
+              )}
+
+              {canDelete && confirmingDelete && (
+                <span className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleDelete}
+                    className="h-7 px-2.5 rounded-full inline-flex items-center gap-1 text-[12.5px] font-semibold cursor-pointer transition-opacity disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--danger)",
+                      color: "var(--on-accent)",
+                    }}
+                  >
+                    {deleting ? <ButtonSpinner size={12} /> : <Trash2 className="w-3 h-3" />}
+                    <span>{deleting ? "Deleting…" : "Confirm delete"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="h-7 px-2.5 rounded-full inline-flex items-center text-[12.5px] font-semibold cursor-pointer hover:bg-[var(--hover)]"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    Cancel
+                  </button>
+                </span>
+              )}
+
+              {!isReply && repliesCount > 0 && !showReplies && (
+                <button
+                  type="button"
+                  onClick={() => setShowReplies(true)}
+                  className="h-7 px-2 rounded-full text-[12.5px] font-semibold cursor-pointer hover:underline"
+                  style={{ color: "var(--link)" }}
+                >
+                  View {formatCompactCount(repliesCount)}{" "}
+                  {repliesCount === 1 ? "reply" : "replies"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 1-Level Reply Composer (opens below target comment) */}
+          {!isReply && replyComposerOpen && (
+            <form onSubmit={handleSendReply} className="mt-2.5 space-y-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className="rivu-field-focus-within flex-1 min-w-0 h-10 rounded-full border flex items-center pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[100ms]"
+                  style={{
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--border-strong)",
+                  }}
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder={`Reply to ${creator?.name || "comment"}…`}
+                    aria-label={`Reply to ${creator?.name || "comment"}`}
+                    className="flex-1 min-w-0 bg-transparent border-0 focus:outline-none text-[14.5px] leading-none placeholder:text-[var(--faint)]"
+                    style={{ color: "var(--text)" }}
+                  />
+                  <input
+                    ref={replyFileRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleReplyFileChange}
+                    className="sr-only"
+                    id={`reply-file-${commentId}`}
+                  />
+                  <label
+                    htmlFor={`reply-file-${commentId}`}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        replyFileRef.current?.click();
+                      }
+                    }}
+                    aria-label="Attach photo to reply"
+                    className="rivu-hit-target w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--hover)] shrink-0"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    <ImagePlus className="w-4 h-4" strokeWidth={1.75} />
+                  </label>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  iconOnly
+                  loading={sendingReply}
+                  disabled={!replyText.trim() && !replyFile}
+                  aria-label="Send reply"
+                  icon={<Send className="w-4 h-4" strokeWidth={1.75} />}
+                />
               </div>
+
               {replyPreview && (
                 <div className="relative inline-block">
                   <img
                     src={replyPreview}
                     alt="Reply upload preview"
-                    className="h-20 rounded-xl border object-cover"
-                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="h-20 rounded-[var(--r-md)] border object-cover"
+                    style={{ borderColor: "var(--border)" }}
                   />
                   <button
                     type="button"
                     onClick={clearReplyFile}
                     aria-label="Remove reply image"
-                    className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-black/75 text-white inline-flex items-center justify-center cursor-pointer"
+                    className="rivu-hit-target absolute -top-2 -right-2 w-6 h-6 rounded-full inline-flex items-center justify-center cursor-pointer"
+                    style={{
+                      backgroundColor: "rgba(18, 21, 54, 0.72)",
+                      color: "var(--on-accent)",
+                    }}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
                 </div>
               )}
@@ -467,16 +566,16 @@ export default function Comment({
         </div>
       </div>
 
-      {/* Indented 1-Level Reply Thread with 2px Vertical Guide Line */}
+      {/* Indented 1-Level Reply Thread with 2px Vertical Guide Line (PDF p.18: ml-14px pl-16px) */}
       {!isReply && showReplies && (
         <div
-          className="ml-10 pl-3.5 border-l-2 space-y-2.5 pt-1"
-          style={{ borderColor: "var(--border-subtle)" }}
+          className="ml-[14px] pl-4 border-l-2 space-y-2.5 pt-1"
+          style={{ borderColor: "var(--border-strong)" }}
         >
           {repliesLoading && (
-            <div className="flex items-center gap-2 text-xs py-1" style={{ color: "var(--text-muted)" }}>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Loading replies…</span>
+            <div className="flex items-start gap-2.5 py-1">
+              <SkeletonBlock className="w-8 h-8 rounded-full shrink-0" />
+              <SkeletonBlock className="h-12 flex-1 rounded-[var(--r-md)]" />
             </div>
           )}
 
@@ -495,8 +594,8 @@ export default function Comment({
             <button
               type="button"
               onClick={() => setReplyPage((p) => p + 1)}
-              className="text-xs font-semibold cursor-pointer hover:underline"
-              style={{ color: "var(--rivu-indigo)" }}
+              className="text-[13px] font-semibold cursor-pointer hover:underline"
+              style={{ color: "var(--link)" }}
             >
               Show more replies
             </button>
