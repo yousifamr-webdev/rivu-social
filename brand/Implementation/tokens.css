@@ -1,0 +1,29 @@
+:root,[data-theme="light"]{
+  --bg:#F8F7FA; --surface:#FFFFFF; --border:#E7E4EE; --border-strong:#D6D1E2; --hover:#F2F0F6;
+  --text:#1E1B24; --muted:#686076; --faint:#9A93A8;
+  --accent:#F0544F; --accent-hover:#D93867; --accent-press:#C42F5C; --accent-text:#C2383A; --accent-tint:rgba(240,84,79,.08); --on-accent:#FFFFFF;
+  --ink:#3B0F3C; --link:#3D3B8E; --focus:#3D3B8E; --focus-ring:rgba(61,59,142,.18); --plum:#7B246D;
+  --tab-bg:#3B0F3C; --tab-text:#FFFFFF;
+  --danger:#DC2626; --danger-tint:rgba(220,38,38,.07); --success:#15803D; --success-tint:rgba(22,163,74,.09); --warn:#B45309; --warn-tint:rgba(217,119,6,.10);
+  --overlay:rgba(18,21,54,.48); --shadow:0 8px 24px rgba(18,21,54,.10); --shadow-modal:0 16px 48px rgba(18,21,54,.20);
+  --skel:#EDEAF3; --skel2:#F6F4F9; --brand-panel:#121536;
+}
+[data-theme="dark"]{
+  --bg:#0E0D16; --surface:#171524; --border:#2A263D; --border-strong:#3A3552; --hover:#211E33;
+  --text:#F4F2F8; --muted:#A199B3; --faint:#766F88;
+  --accent:#F2645F; --accent-hover:#F0544F; --accent-press:#D93867; --accent-text:#FF8A85; --accent-tint:rgba(242,100,95,.12); --on-accent:#FFFFFF;
+  --ink:#F4F2F8; --link:#9B99F0; --focus:#8F8DEB; --focus-ring:rgba(143,141,235,.28); --plum:#D68BCB;
+  --tab-bg:#7B246D; --tab-text:#FFFFFF;
+  --danger:#F87171; --danger-tint:rgba(248,113,113,.12); --success:#4ADE80; --success-tint:rgba(74,222,128,.12); --warn:#FBBF24; --warn-tint:rgba(251,191,36,.12);
+  --overlay:rgba(5,5,12,.66); --shadow:0 8px 24px rgba(0,0,0,.45); --shadow-modal:0 16px 48px rgba(0,0,0,.6);
+  --skel:#211E33; --skel2:#2A263D;
+}
+:root{
+  --font-display:"Plus Jakarta Sans",system-ui,sans-serif; --font-ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-7:32px; --s-8:40px; --s-9:48px;
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-menu:14px; --r-pill:9999px;
+  --rail-w:240px; --feed-w:620px; --right-w:300px; --gap-col:32px;
+  --ease-out:cubic-bezier(.2,.8,.2,1); --dur-1:120ms; --dur-2:200ms;
+}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
