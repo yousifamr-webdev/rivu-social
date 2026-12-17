@@ -1,12 +1,35 @@
-# React + Vite
+# Rivu Social
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Social media web application built with React, Vite, TanStack Query, and Tailwind CSS / DaisyUI.
 
-Currently, two official plugins are available:
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?style=flat-square&logo=reactquery&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![DaisyUI](https://img.shields.io/badge/DaisyUI-5-5A0EF8?style=flat-square&logo=daisyui&logoColor=white)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## Expanding the ESLint configuration
+- Authentication (register, login, protected routes, password change, profile photo upload)
+- Feed, post creation/editing/deletion, post details, and saved posts
+- Comments CRUD, user discovery, notifications, and profile views
+- Form validation with React Hook Form + Zod and toast feedback
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Structure
+
+```text
+src/
+├── Components/        # Feature components (Auth, Home, PostCard, Comments, Discovery, Profile, etc.)
+├── Context/           # Auth & app state providers
+├── styles/            # Custom stylesheets
+├── utils/             # Shared helpers
+├── App.jsx            # Route definitions
+└── main.jsx           # App entry point
+```
+
+## Setup
+
+```bash
+npm install
+npm run dev
+```
