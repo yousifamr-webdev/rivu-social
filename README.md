@@ -1,6 +1,6 @@
 # Rivu Social
 
-Social media web application built with React, Vite, TanStack Query, and Tailwind CSS / DaisyUI.
+Social media SPA built with React 19, Vite 7, React Router 7, TanStack Query v5, and Tailwind CSS v4 + DaisyUI.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
@@ -8,28 +8,45 @@ Social media web application built with React, Vite, TanStack Query, and Tailwin
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![DaisyUI](https://img.shields.io/badge/DaisyUI-5-5A0EF8?style=flat-square&logo=daisyui&logoColor=white)
 
-## Features
+## Architecture
 
-- Authentication (register, login, protected routes, password change, profile photo upload)
-- Feed, post creation/editing/deletion, post details, and saved posts
-- Comments CRUD, user discovery, notifications, and profile views
-- Form validation with React Hook Form + Zod and toast feedback
+- **API Client (`src/utils/api.js`)**:
+  - Uses a shared Axios instance (`api`) pointing to `API_BASE_URL = "https://route-posts.routemisr.com"` (hardcoded in `src/utils/api.js`; update there to target a different backend).
+  - `src/utils/apiError.js` normalizes Axios/API error payloads for UI toasts.
+- **State & Caching**:
+  - **Server state**: `@tanstack/react-query` (`QueryClientProvider` in `src/App.jsx`) handles feed, post details, comments, notifications, discovery, and mutations.
+  - **Client state**: `UserContextProvider` (auth session/token) and `ThemeContextProvider` (`src/Context/`).
+- **Forms & Validation**: `react-hook-form` + `zod` (`@hookform/resolvers`), notifications via `react-hot-toast`.
+
+## Routes (`src/App.jsx`)
+
+All routes render inside `<Layout />`; non-auth routes are wrapped in `<ProtectedRoute>`:
+- `/` — Main feed (`Home`)
+- `/discover` — User & post discovery (`DiscoverPage`)
+- `/saved` — Bookmarked posts (`SavedPosts`)
+- `/notifications` — Activity notifications (`Notifications`)
+- `/profile` — Current user profile (`Profile`)
+- `/user/:userId` — Other user profile (`UserProfile`)
+- `/postdetails/:id` — Single post & comments (`PostDetails`)
+- `/login`, `/register` — Public auth pages
 
 ## Structure
 
 ```text
 src/
-├── Components/        # Feature components (Auth, Home, PostCard, Comments, Discovery, Profile, etc.)
-├── Context/           # Auth & app state providers
-├── styles/            # Custom stylesheets
-├── utils/             # Shared helpers
-├── App.jsx            # Route definitions
-└── main.jsx           # App entry point
+├── Components/        # Feature folders (Home, PostCard, PostDetails, Comments, CreatePost, Discovery, Notifications, Profile, Saved, Auth, UI, etc.)
+├── Context/           # UserContext, ThemeContext
+├── styles/            # Custom CSS
+├── utils/             # api.js (Axios client), apiError.js, formatTime.js
+├── App.jsx            # Router, QueryClient, and context providers
+└── main.jsx           # React root mount
 ```
 
-## Setup
+## Setup & Commands
 
 ```bash
 npm install
-npm run dev
+npm run dev      # Vite dev server
+npm run build    # Production bundle
+npm run lint     # ESLint
 ```
